@@ -152,7 +152,7 @@
       {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
     </title>
 
-    {% if template.suffix == 'rainsong' %}
+    {% if template.suffix == 'rainsong' or template.suffix == 'rainsong-plus-atc' %}
       {% render 'rainsong-seo' %}
     {% else %}
     {% if page_description %}

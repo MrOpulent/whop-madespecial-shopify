@@ -1,0 +1,416 @@
+{%- comment -%} PLUS ATC TEST VARIANT (28 Nov 2026, preview only). Copy of rainsong-page: customer videos moved to the rainsong10atc-proof section under the buy box, order is kit > guarantee > gift > sound > how it works > 3-size compare, both autoplay videos lazy-loaded, sticky bar says free shipping + returns. {%- endcomment -%}
+{%- liquid
+  assign rs_v = product.selected_or_first_available_variant
+  assign rs_unit = rs_v.price
+  assign rs_cmp = rs_v.compare_at_price | default: rs_v.price
+  assign rs_head = section.settings.heading | default: 'Margaret’s Rain Drum'
+  assign rs_from4 = 41999
+  assign rs_from = rs_from4 | plus: 2 | divided_by: 4
+  assign rs_w4 = rs_cmp | times: 4
+  assign rs_s4 = rs_w4 | minus: rs_from4
+  assign rs_maxoff = rs_s4 | times: 100 | divided_by: rs_w4
+-%}
+{%- case section.settings.part -%}
+{%- when 'one' -%}<style id="rs-main-gift-css">
+/* Main gift: replace still with looping muted video and enlarge the media */
+  body:has(.rs-top) .rs .main{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+    align-items:start;
+    padding:12px;
+  }
+  body:has(.rs-top) .rs .main .kf{
+    position:relative;
+    width:100%;
+    height:auto;
+    aspect-ratio:1 / 1;
+    padding:0;
+    border-radius:14px;
+    overflow:hidden;
+    background:#EBE2D3;
+    display:block;
+  }
+  body:has(.rs-top) .rs .main img,
+  body:has(.rs-top) .rs .main .kf img,
+  body:has(.rs-top) .rs .box .main img{
+    width:100%;
+    height:100%;
+    max-width:none;
+    object-fit:cover;
+    object-position:50% 50%;
+    border-radius:0;
+    display:block;
+  }
+  body:has(.rs-top) .rs .main .rs-main-video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:50% 50%;
+    display:block;
+    pointer-events:none;
+    background:#EBE2D3;
+  }
+  @media (max-width:359px){
+    body:has(.rs-top) .rs .main{
+      grid-template-columns:1fr;
+      gap:12px;
+    }
+    body:has(.rs-top) .rs .main .kf,
+    body:has(.rs-top) .rs .main img{
+      width:100%;
+      height:auto;
+    }
+  }
+  @media (min-width:750px){
+    body:has(.rs-top) .rs .main{
+      grid-template-columns:minmax(260px, 42%) minmax(0,1fr);
+      gap:20px;
+      align-items:center;
+      padding:16px 20px 16px 16px;
+    }
+    body:has(.rs-top) .rs .main b{font-size:24px;line-height:1.2}
+  }
+  @media (min-width:990px){
+    body:has(.rs-top) .rs .box .main{
+      max-width:1080px;
+      margin:0 auto;
+      grid-template-columns:minmax(440px, 1.05fr) minmax(280px, 0.85fr);
+      gap:28px;
+      align-items:center;
+      padding:20px 28px 20px 20px;
+    }
+    body:has(.rs-top) .rs .main b{font-size:32px;line-height:1.15;margin:6px 0}
+    body:has(.rs-top) .rs .main span{font-size:17px;line-height:1.4}
+    body:has(.rs-top) .rs .main .k{font-size:12px}
+  }
+</style>
+<style id="rx-one-css">
+/* PLUS ATC TEST VARIANT (28 Nov 2026): section order, gift CTA and the 3-size compare. */
+.rs-one .rx-giftcta{padding:20px 0 8px;max-width:520px;margin:0 auto}
+.rs-one .rx-giftcta .atc{width:100%}
+.rs-one .rx-cmp{padding-bottom:var(--s5)}
+.rs-one .rx-scale{display:grid;grid-template-columns:22% 26% 26% 26%;align-items:end;max-width:760px;margin:0 auto var(--s2);padding:0 var(--s3);box-sizing:border-box;width:100%}
+.rs-one .rx-scale figure{grid-row:1;margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center}
+.rs-one .rx-scale figure:nth-of-type(1){grid-column:2}.rs-one .rx-scale figure:nth-of-type(2){grid-column:3}.rs-one .rx-scale figure:nth-of-type(3){grid-column:4}
+.rs-one .rx-scale svg{display:block;height:auto;max-width:150px}
+.rs-one .rx-scale figcaption{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.3}
+.rs-one .rx-scale figcaption b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.rs-one .rx-tbl{width:calc(100% - 48px);max-width:760px;margin:0 auto;border-collapse:collapse;table-layout:fixed;font-size:15px}
+.rs-one .rx-tbl th,.rs-one .rx-tbl td{padding:13px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top;line-height:1.35;word-wrap:break-word}
+.rs-one .rx-tbl th{font-weight:600;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);vertical-align:bottom}
+.rs-one .rx-tbl tr>:first-child{width:22%;text-align:left;padding-left:0;color:var(--muted);font-size:14px}
+.rs-one .rx-tbl tr>:not(:first-child){width:26%}
+.rs-one .rx-tbl .xl{background:var(--card);color:var(--ink);font-weight:500}
+.rs-one .rx-tbl th.xl{background:var(--ink);color:var(--paper)}
+.rs-one .rx-cmpnote{max-width:760px;margin:var(--s2) auto 0;padding:0 var(--s3);text-align:center;font-size:14.5px;color:var(--muted)}
+@media (max-width:480px){.rs-one .rx-tbl{font-size:13.5px}.rs-one .rx-tbl th{font-size:10px;letter-spacing:.04em}.rs-one .rx-tbl th,.rs-one .rx-tbl td{padding:11px 4px}}
+</style><div class="rs rs-body rs-one"><section class="box" id="box"><div class="sec-head"><p class="eyebrow">What's in the box</p><h2>One drum. <em>Seven extras, free.</em></h2><p class="lede">Ready to play the moment it’s unwrapped.</p></div>
+<div class="main"><div class="kf"><video class="rs-main-video" data-rx-lazy muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" poster="{{ 'rainsong-main-gift.jpg' | file_img_url: '1200x' }}" width="1080" height="1080" aria-label="{{ rs_head | escape }} in its gift box"><source data-src="https://madespecial.store/cdn/shop/videos/c/vp/c7dbb88c9f534bb69e12f823cf5a90db/c7dbb88c9f534bb69e12f823cf5a90db.HD-1080p-7.2Mbps-102729963.mp4?v=0" type="video/mp4"></video></div><div><span class="k">The main gift</span><b>{{ rs_head }}</b><span>10-inch steel drum with 11 tuned, numbered notes</span></div></div>
+<div class="rs-unbox" aria-hidden="true"><div class="rs-unbox__frame"><video class="rs-unbox__video" data-rx-lazy muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" poster="{{ 'rainsong-kit-package.jpg' | file_img_url: '1200x' }}"><source data-src="https://madespecial.store/cdn/shop/videos/c/vp/de2d3ce4d7494ecab6c7ea2793427969/de2d3ce4d7494ecab6c7ea2793427969.HD-1080p-7.2Mbps-102704969.mp4?v=0" type="video/mp4"></video></div></div><p class="bfs"><span class="hl">Black Friday Special</span></p><div class="plus">{%- if cart.currency.iso_code == 'USD' -%}7 EXTRAS WORTH $100{%- else -%}7 EXTRAS{%- endif -%} · INCLUDED FREE</div>
+<div class="bgrid"><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-bag.jpg' | file_img_url: '480x' }}" alt="Padded carrying bag" width="480" height="480" loading="lazy"></div><div class="tx"><b>Padded carrying bag</b><span class="val"><s>$39</s> value <em>FREE</em></span><span>Zipped, with a shoulder strap</span></div></div><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-book.jpg' | file_img_url: '480x' }}" alt="Numbered guide book" width="480" height="480" loading="lazy"></div><div class="tx"><b>Numbered guide book</b><span class="val"><s>$20</s> value <em>FREE</em></span><span>Songs written as numbers</span></div></div><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-mallets.jpg' | file_img_url: '480x' }}" alt="2-in-1 mallets" width="480" height="480" loading="lazy"></div><div class="tx"><b>2-in-1 mallets</b><span class="val"><s>$10</s> value <em>FREE</em></span><span>A pair, with soft ball heads</span></div></div><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-picks.jpg' | file_img_url: '480x' }}" alt="Finger picks" width="480" height="480" loading="lazy"></div><div class="tx"><b>Finger picks</b><span class="val"><s>$10</s> value <em>FREE</em></span><span>Four soft silicone picks</span></div></div><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-stickers.jpg' | file_img_url: '480x' }}" alt="Number stickers" width="480" height="480" loading="lazy"></div><div class="tx"><b>Number stickers</b><span class="val"><s>$7</s> value <em>FREE</em></span><span>Clear numbers for every note</span></div></div><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-pouch.jpg' | file_img_url: '480x' }}" alt="Accessory pouch" width="480" height="480" loading="lazy"></div><div class="tx"><b>Accessory pouch</b><span class="val"><s>$5</s> value <em>FREE</em></span><span>Drawstring, for the small things</span></div></div><div class="bon"><span class="ft">Included free</span><div class="kf"><img src="{{ 'rainsong-kit-cloth.jpg' | file_img_url: '480x' }}" alt="Cleaning cloth" width="480" height="480" loading="lazy"></div><div class="tx"><b>Cleaning cloth</b><span class="val"><s>$9</s> value <em>FREE</em></span><span>To dry it after the rain</span></div></div><div class="bon sum"><span class="n num">7</span><b>extras in every kit.</b><span class="tot">Total value $100, yours FREE</span><span>Included with every drum. Two drums, two full kits.</span></div></div>
+<div class="boxtot"><span class="l" id="bt1">2 drums + 14 bonus pieces</span><span class="r num" id="bt2"></span><small>Included with every drum · free tracked shipping</small></div>
+<button type="button" class="atc" data-atc><span>Add to bag</span><span class="num" id="atcp2">{{ rs_unit | money }}</span></button></section><section class="guar" id="guarantee"><div class="gtop"><div class="seal" aria-hidden="true"><span class="s1">30-Day</span><b>Money-Back</b><span class="s2">Guarantee</span></div><div class="gcopy"><p class="eyebrow">Zero risk</p><h2>Love it, or <em>get your money back.</em></h2><p class="glead">If you’re not happy with your drum for any reason, return it within <b>30 days of delivery</b> for a <b>full refund of the item price</b>.</p></div></div><ol class="g3"><li><span class="n num">1</span><div><b>Email us</b><span>Send your order number to support@madespecial.store. We reply within 1–2 business days.</span></div></li><li><span class="n num">2</span><div><b>Send it back</b><span>Return it within 30 days of delivery using the instructions we email you.</span></div></li><li><span class="n num">3</span><div><b>Get your refund</b><span>Once it’s received, we refund your original payment method within 5–10 business days.</span></div></li></ol><p class="gdmg"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg><span><b>Arrived damaged or wrong?</b> Email a photo within 7 days and we’ll send a free replacement or a full refund. No need to send it back.</span></p><p class="gfine">Bundles can be returned in full or in part. <a href="/policies/refund-policy" target="_blank" rel="noopener">Read the full return policy</a></p></section><section class="gift2" id="gift"><p class="eyebrow">Make it a gift</p><h2>Who's it <em>for?</em></h2>
+<div class="chips" role="radiogroup" aria-label="Who's it for?"><button type="button" class="chip on" role="radio" aria-checked="true" data-who="0">Grandkids</button><button type="button" class="chip" role="radio" aria-checked="false" data-who="1">Mom</button><button type="button" class="chip" role="radio" aria-checked="false" data-who="2">Grandma</button><button type="button" class="chip" role="radio" aria-checked="false" data-who="3">A friend</button><button type="button" class="chip" role="radio" aria-checked="false" data-who="4">Me</button></div>
+<div class="whoimg" id="whoimg"><img class="on" src="{{ 'rainsong-who-grandkids.jpg' | file_img_url: '800x' }}" alt="A grandmother and her granddaughter laugh as they open a gift box with the teal rain drum inside by the Christmas tree" width="800" height="600" loading="lazy" decoding="async"><img class="" src="{{ 'rainsong-who-mum.jpg' | file_img_url: '800x' }}" alt="A daughter hands her delighted mother a gift box with a red ribbon by the Christmas tree" width="800" height="600" loading="lazy" decoding="async"><img class="" src="{{ 'rainsong-who-grandma.jpg' | file_img_url: '800x' }}" alt="A grandmother laughs with joy as her grandson hugs her, a gift box on her lap" width="800" height="600" loading="lazy" decoding="async"><img class="" src="{{ 'rainsong-who-friend.jpg' | file_img_url: '800x' }}" alt="Two friends in their sixties laugh as one hands the other a gift box by the tree" width="800" height="600" loading="lazy" decoding="async"><img class="" src="{{ 'rainsong-who-me.jpg' | file_img_url: '800x' }}" alt="A woman unties the ribbon on a gift to herself by a rainy window" width="800" height="600" loading="lazy" decoding="async"></div>
+<div class="fl" id="fl" aria-live="polite"><p class="forline on">For the grandkids. A gift from you they’ll play every time it rains.</p><p class="forline">For the garden she loves. Send it straight to her door.</p><p class="forline">Big numbered notes and a guide book: she'll be playing her first carol in minutes.</p><p class="forline">For the friend who has everything. She won't have one of these.</p><p class="forline">Go on. A little concert on the porch every time it rains.</p></div>
+<div class="opt on" style="cursor:default"><span class="cb"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="t">Ship it straight to them<small>Add their address at checkout</small></span><span class="v">Free</span></div><div class="rx-giftcta"><button type="button" class="atc" data-atc><span>Add to bag</span><span class="num" data-rx-price>{{ rs_unit | money }}</span></button></div></section><section class="sound"><div class="sound-pic"><img src="{{ 'rainsong-porch-rain.jpg' | file_img_url: '1000x' }}" width="1000" height="750" alt="The drum on a garden table in light rain beside a mug of tea" loading="lazy"><button type="button" class="listen" data-scroll="rs-proof"><span class="pb"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" stroke="none"/></svg></span><span>Hear it in the rain<small>Customer videos</small></span></button></div><div class="in">
+<p class="eyebrow">Listen</p><h2>Put the kettle on. <em>Let the weather play.</em></h2><p class="lede" style="margin:16px 0 0">Eleven tuned notes in one scale, so every drop sounds like it belongs.</p></div></section><section class="sec"><div class="sec-head"><p class="eyebrow">How it works</p><h2>Nothing to learn. <em>Nothing to tune.</em></h2></div>
+<div class="steps"><div class="step"><span class="k num">01</span><div><h3>Set it outside</h3><p>On a table, a wall or the porch rail. Steady rain plays it.</p></div></div>
+<div class="step"><span class="k num">02</span><div><h3>Or play the numbers</h3><p>Every song in the guide book is a list of numbers. Tap them in order.</p></div></div>
+<div class="step"><span class="k num">03</span><div><h3>Give the second one</h3><p>Pick their color and we'll ship it straight to their door.</p></div></div></div></section>{%- assign rx_o9 = all_products['steel-tongue-rain-drum-4-inch'] -%}{%- assign rx_o6 = all_products['steel-tongue-rain-drum'] -%}
+<section class="sec rx-cmp" id="rx-compare"><div class="sec-head"><p class="eyebrow">Which drum?</p><h2>Three sizes. <em>Pick the one to give.</em></h2></div>
+<div class="rx-scale" aria-hidden="true"><figure><svg viewBox="0 0 100 100" style="width:40%" fill="none" stroke="#8F877A" stroke-width="1.1" aria-hidden="true"><circle cx="50" cy="50" r="48"/><g stroke-width=".9" opacity=".7"><ellipse cx="50.0" cy="20.0" rx="5.6" ry="9.4" transform="rotate(0.0 50.0 20.0)"/><ellipse cx="69.3" cy="27.0" rx="5.6" ry="9.4" transform="rotate(40.0 69.3 27.0)"/><ellipse cx="79.5" cy="44.8" rx="5.6" ry="9.4" transform="rotate(80.0 79.5 44.8)"/><ellipse cx="76.0" cy="65.0" rx="5.6" ry="9.4" transform="rotate(120.0 76.0 65.0)"/><ellipse cx="60.3" cy="78.2" rx="5.6" ry="9.4" transform="rotate(160.0 60.3 78.2)"/><ellipse cx="39.7" cy="78.2" rx="5.6" ry="9.4" transform="rotate(200.0 39.7 78.2)"/><ellipse cx="24.0" cy="65.0" rx="5.6" ry="9.4" transform="rotate(240.0 24.0 65.0)"/><ellipse cx="20.5" cy="44.8" rx="5.6" ry="9.4" transform="rotate(280.0 20.5 44.8)"/><ellipse cx="30.7" cy="27.0" rx="5.6" ry="9.4" transform="rotate(320.0 30.7 27.0)"/><circle cx="50" cy="50" r="7"/></g></svg><figcaption><b class="num">4 in</b>Pocket</figcaption></figure><figure><svg viewBox="0 0 100 100" style="width:60%" fill="none" stroke="#5B625C" stroke-width="1.1" aria-hidden="true"><circle cx="50" cy="50" r="48"/><g stroke-width=".9" opacity=".7"><ellipse cx="50.0" cy="20.0" rx="5.6" ry="9.4" transform="rotate(0.0 50.0 20.0)"/><ellipse cx="66.2" cy="24.8" rx="5.6" ry="9.4" transform="rotate(32.7 66.2 24.8)"/><ellipse cx="77.3" cy="37.5" rx="5.6" ry="9.4" transform="rotate(65.5 77.3 37.5)"/><ellipse cx="79.7" cy="54.3" rx="5.6" ry="9.4" transform="rotate(98.2 79.7 54.3)"/><ellipse cx="72.7" cy="69.6" rx="5.6" ry="9.4" transform="rotate(130.9 72.7 69.6)"/><ellipse cx="58.5" cy="78.8" rx="5.6" ry="9.4" transform="rotate(163.6 58.5 78.8)"/><ellipse cx="41.5" cy="78.8" rx="5.6" ry="9.4" transform="rotate(196.4 41.5 78.8)"/><ellipse cx="27.3" cy="69.6" rx="5.6" ry="9.4" transform="rotate(229.1 27.3 69.6)"/><ellipse cx="20.3" cy="54.3" rx="5.6" ry="9.4" transform="rotate(261.8 20.3 54.3)"/><ellipse cx="22.7" cy="37.5" rx="5.6" ry="9.4" transform="rotate(294.5 22.7 37.5)"/><ellipse cx="33.8" cy="24.8" rx="5.6" ry="9.4" transform="rotate(327.3 33.8 24.8)"/><circle cx="50" cy="50" r="7"/></g></svg><figcaption><b class="num">6 in</b>Pro</figcaption></figure><figure><svg viewBox="0 0 100 100" style="width:100%" fill="none" stroke="#0E2A1B" stroke-width="1.1" aria-hidden="true"><circle cx="50" cy="50" r="48"/><g stroke-width=".9" opacity=".7"><ellipse cx="50.0" cy="20.0" rx="5.6" ry="9.4" transform="rotate(0.0 50.0 20.0)"/><ellipse cx="66.2" cy="24.8" rx="5.6" ry="9.4" transform="rotate(32.7 66.2 24.8)"/><ellipse cx="77.3" cy="37.5" rx="5.6" ry="9.4" transform="rotate(65.5 77.3 37.5)"/><ellipse cx="79.7" cy="54.3" rx="5.6" ry="9.4" transform="rotate(98.2 79.7 54.3)"/><ellipse cx="72.7" cy="69.6" rx="5.6" ry="9.4" transform="rotate(130.9 72.7 69.6)"/><ellipse cx="58.5" cy="78.8" rx="5.6" ry="9.4" transform="rotate(163.6 58.5 78.8)"/><ellipse cx="41.5" cy="78.8" rx="5.6" ry="9.4" transform="rotate(196.4 41.5 78.8)"/><ellipse cx="27.3" cy="69.6" rx="5.6" ry="9.4" transform="rotate(229.1 27.3 69.6)"/><ellipse cx="20.3" cy="54.3" rx="5.6" ry="9.4" transform="rotate(261.8 20.3 54.3)"/><ellipse cx="22.7" cy="37.5" rx="5.6" ry="9.4" transform="rotate(294.5 22.7 37.5)"/><ellipse cx="33.8" cy="24.8" rx="5.6" ry="9.4" transform="rotate(327.3 33.8 24.8)"/><circle cx="50" cy="50" r="7"/></g></svg><figcaption><b class="num">10 in</b>Plus</figcaption></figure></div>
+<table class="rx-tbl"><thead><tr><th></th><th>Pocket (M)</th><th>Pro (L)</th><th class="xl">Plus (XL)</th></tr></thead><tbody>
+<tr><td>Size</td><td class="num">4 in</td><td class="num">6 in</td><td class="xl num">10 in</td></tr>
+<tr><td>Notes</td><td class="num">9</td><td class="num">11</td><td class="xl num">11</td></tr>
+<tr><td>Sound</td><td>Bright and light</td><td>Two more notes to play</td><td class="xl">Deeper, longer ring</td></tr>
+<tr><td>Free extras</td><td>None</td><td class="num">6</td><td class="xl num">7, incl. padded bag</td></tr>
+<tr><td>Price, one drum</td><td class="num">{% if rx_o9 != blank %}{{ rx_o9.price | money }}{% else %}–{% endif %}</td><td class="num">{% if rx_o6 != blank %}{{ rx_o6.price | money }}{% else %}–{% endif %}</td><td class="xl num">{{ rs_unit | money }}</td></tr>
+<tr><td>Best as</td><td>A stocking filler</td><td>A first drum, or a gift</td><td class="xl">The main gift</td></tr></tbody></table>
+<p class="rx-cmpnote">All three ship free, tracked and insured, with a 30-day money-back guarantee.</p></section></div>
+{%- when 'reviews' -%}<div class="rs rs-body rs-reviews"><section class="sec" id="rs-reviews"><div class="sec-head" style="margin-bottom:0"><p class="eyebrow">Reviews</p><h2>From people who've <em>heard it.</em></h2></div></section></div>
+{%- when 'two' -%}<div class="rs rs-body rs-two"><section class="sec"><div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you <em>wrap it.</em></h2></div><div class="acc" style="padding-top:0"><details open><summary>How fast will it arrive?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Each drum ships within 2–3 days with free tracking and insurance. Expect it at your door in 5–10 business days.</div></details><details><summary>Should I get the 6-inch or the 10-inch?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Both have 11 tuned, numbered notes in one scale. The 10-inch is bigger, with a deeper, longer ring, and comes with 7 free extras including a padded carrying bag. The 6-inch is smaller and comes with 6 free extras.</div></details><details><summary>Are the bonuses included with every drum?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Yes. Each drum comes with its own kit: padded bag, guide book, mallets, finger picks, number stickers, pouch and cloth.</div></details><details><summary>Can I send it straight to them?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Yes. Enter their address as the delivery address at checkout and we’ll ship it straight to them.</div></details><details><summary>Is it easy for older hands?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Yes. The notes are wide and numbered, and a light tap with the soft mallet or a fingertip is enough.</div></details><details><summary>I can't read music. Will I manage?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Yes. The guide book uses numbers, not notes, and every note is in the same scale, so nothing sounds wrong.</div></details><details><summary>Can it live outside?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">It's made to be played by the rain. Wipe it dry afterwards and bring it in for frost, snow and storms.</div></details><details><summary>Is it loud?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">No. It has a soft, bell-like tone you'll hear on the patio without it carrying down the street.</div></details><details><summary>What if they don't love it?<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="body">Return it within 30 days of delivery for a full refund of the item price. Email support@madespecial.store with your order number to start.</div></details></div></section><section class="final"><img src="{{ 'rainsong-under-tree.jpg' | file_img_url: '1000x' }}" width="1000" height="750" alt="Two gift boxes under a Christmas tree, one open with the drum inside" loading="lazy"><div class="in">
+<p class="eyebrow" style="color:#D7B98A">Black Friday · This Christmas</p><h2>Give them the sound of <em>the rain.</em></h2><p>Up to <span data-f="maxoff">{{ rs_maxoff }}%</span> off, plus 7 free bonuses included with every drum. Free tracked shipping and 30 days to decide.</p>
+<button type="button" class="atc" data-scroll="buy"><span>Pick Your Bundle</span><span class="num" data-f="from">From {{ rs_from | money }}</span></button></div></section>
+<div class="sticky" id="sticky" aria-hidden="true"><img src="{{ 'rainsong-main-gift.jpg' | file_img_url: '120x' }}" alt="" width="48" height="48"><div class="s"><b><span class="num" id="stp">{{ rs_unit | money }}</span> · <span id="stn">1 drum</span></b><span>Free shipping · 30-day returns</span></div><button type="button" data-atc>Add to bag</button></div></div>
+{%- endcase -%}
+{%- if section.settings.part == 'one' -%}<script>
+/* PLUS ATC TEST VARIANT: (1) autoplay videos load only when near the screen (two 1080p files were ~17.8 MB on first load); (2) the gift add-to-bag button mirrors the live price. */
+(function(){var vs=[].slice.call(document.querySelectorAll('video[data-rx-lazy]'));
+function go(v){if(v.dataset.rxOn)return;v.dataset.rxOn=1;[].forEach.call(v.querySelectorAll('source[data-src]'),function(s){s.src=s.dataset.src});v.preload='metadata';v.load();
+ if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){v.autoplay=true;var p=v.play();if(p&&p.catch)p.catch(function(){})}}
+if(vs.length){if(!('IntersectionObserver' in window)){addEventListener('load',function(){vs.forEach(go)})}
+else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){go(e.target);io.unobserve(e.target)}})},{rootMargin:'300px 0px'});vs.forEach(function(v){io.observe(v)})}}
+var src=document.getElementById('atcp2'),dst=[].slice.call(document.querySelectorAll('[data-rx-price]'));
+if(src&&dst.length){var sync=function(){var t=src.textContent.trim();if(t)dst.forEach(function(d){d.textContent=t})};sync();new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true})}
+})();
+</script>{%- endif -%}
+{% stylesheet %}
+  .rs-unbox__frame{
+    position:relative;
+    width:100%;
+    aspect-ratio:1 / 1;
+    overflow:hidden;
+    border-radius:18px;
+    background:#F7F3EC;
+  }
+  .rs-unbox__video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    pointer-events:none;
+    background:#F7F3EC;
+  }
+  .rs-one .rs-unbox{
+    width:88%;
+    max-width:492px;
+    margin:var(--s3) auto 0;
+    padding:0;
+    background:#F7F3EC;
+  }
+  .rs-one .rs-unbox + .bfs{margin-top:var(--s2)}
+  .rs-unbox-slot:empty{display:none}
+  @media (min-width:990px){
+    .rs-unbox-slot:not(:empty){
+      display:block;
+      width:100%;
+      margin:12px 0 0;
+      padding:0;
+      background:#F7F3EC;
+    }
+    .rs-unbox-slot .rs-unbox{
+      width:100%;
+      max-width:none;
+      margin:0;
+      padding:0;
+      background:#F7F3EC;
+    }
+    .rs-unbox-slot .rs-unbox__frame{border-radius:18px}
+  }
+
+  /* t81u: upsell-preview radius system, rainsong page only */
+  body:has(.rs-top) .blocky-featured-product:has(.rs-top) .rs-top .gal,
+  body:has(.rs-top) .rs-top .gal,
+  body:has(.rs-top) .rs .gal{
+    border-radius:18px !important;
+    overflow:hidden;
+  }
+  body:has(.rs-top) .rs .thumbs button{
+    border-radius:11px;
+    overflow:hidden;
+  }
+  body:has(.rs-top) .rs .thumbs button img{border-radius:11px}
+  body:has(.rs-top) .rs .set,
+  body:has(.rs-top) .rs .set:first-of-type,
+  body:has(.rs-top) .rs .set:last-of-type,
+  body:has(.rs-top) .rs .set:nth-of-type(2){
+    border-radius:18px;
+    overflow:hidden;
+    margin-top:0;
+  }
+  body:has(.rs-top) .rs .set + .set{margin-top:10px}
+  body:has(.rs-top) .rs .set.on{border-radius:18px}
+  body:has(.rs-top) .rs .set .tag,
+  body:has(.rs-top) .rs .set .tag.v,
+  body:has(.rs-top) .rs .bfchip,
+  body:has(.rs-top) .rs .ph{border-radius:6px}
+  body:has(.rs-top) .rs .bon{
+    border-radius:14px;
+    overflow:hidden;
+  }
+  body:has(.rs-top) .rs .main .kf{border-radius:14px;overflow:hidden}
+  body:has(.rs-top) .rs .atc,
+  body:has(.rs-top) .rs .sticky button,
+  body:has(.rs-top) .rs .final .atc,
+  body:has(.rs-top) #buy,
+  body:has(.rs-top) #buy button,
+  body:has(.rs-top) [data-atc],
+  body:has(.rs-top) [data-blocky-add-button],
+  body:has(.rs-top) form.blocky-product-form [data-blocky-add-button],
+  body:has(.rs-top) .blocky-product-form button[type="submit"],
+  body:has(.rs-top) button[data-blocky-add-button]{
+    border-radius:14px !important;
+    overflow:hidden;
+  }
+  body:has(.rs-top) .rs .sticky{
+    border-radius:18px 18px 0 0;
+    overflow:hidden;
+  }
+  body:has(.rs-top) .rs .acc details{
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:var(--card);
+    padding:0 16px;
+    margin:0 0 10px;
+  }
+  body:has(.rs-top) .rs .gal .count,
+  body:has(.rs-top) .rs .slide figcaption{border-radius:6px}
+  body:has(.rs-top) .rs .eta2{border-radius:14px;overflow:hidden}
+  body:has(.rs-top) .rs .vc,
+  body:has(.rs-top) .rs .ugc2 .vc{border-radius:14px;overflow:hidden}
+  body:has(.rs-top) .rs .final{border-radius:18px;overflow:hidden}
+  body:has(.rs-top) .rs .guar{border-radius:18px}
+  body:has(.rs-top) .jdgm-card,
+  body:has(.rs-top) .jdgm-rev,
+  body:has(.rs-top) .jdgm-carousel-item,
+  body:has(.rs-top) .jdgm-widget .jdgm-all-reviews__header,
+  body:has(.rs-top) [class*="jdgm"][class*="card"]{
+    border-radius:14px;
+    overflow:hidden;
+  }
+  body:has(.rs-top) .rs-jdgm-wrap{border-radius:14px}
+
+  /* Main gift: replace still with looping muted video and enlarge the media */
+  body:has(.rs-top) .rs .main{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+    align-items:start;
+    padding:12px;
+  }
+  body:has(.rs-top) .rs .main .kf{
+    position:relative;
+    width:100%;
+    height:auto;
+    aspect-ratio:1 / 1;
+    padding:0;
+    border-radius:14px;
+    overflow:hidden;
+    background:#EBE2D3;
+    display:block;
+  }
+  body:has(.rs-top) .rs .main img,
+  body:has(.rs-top) .rs .main .kf img,
+  body:has(.rs-top) .rs .box .main img{
+    width:100%;
+    height:100%;
+    max-width:none;
+    object-fit:cover;
+    object-position:50% 50%;
+    border-radius:0;
+    display:block;
+  }
+  body:has(.rs-top) .rs .main .rs-main-video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:50% 50%;
+    display:block;
+    pointer-events:none;
+    background:#EBE2D3;
+  }
+  @media (max-width:359px){
+    body:has(.rs-top) .rs .main{
+      grid-template-columns:1fr;
+      gap:12px;
+    }
+    body:has(.rs-top) .rs .main .kf,
+    body:has(.rs-top) .rs .main img{
+      width:100%;
+      height:auto;
+    }
+  }
+  @media (min-width:750px){
+    body:has(.rs-top) .rs .main{
+      grid-template-columns:minmax(260px, 42%) minmax(0,1fr);
+      gap:20px;
+      align-items:center;
+      padding:16px 20px 16px 16px;
+    }
+    body:has(.rs-top) .rs .main b{font-size:24px;line-height:1.2}
+  }
+  @media (min-width:990px){
+    body:has(.rs-top) .rs .box .main{
+      max-width:1080px;
+      margin:0 auto;
+      grid-template-columns:minmax(440px, 1.05fr) minmax(280px, 0.85fr);
+      gap:28px;
+      align-items:center;
+      padding:20px 28px 20px 20px;
+    }
+    body:has(.rs-top) .rs .main b{font-size:32px;line-height:1.15;margin:6px 0}
+    body:has(.rs-top) .rs .main span{font-size:17px;line-height:1.4}
+    body:has(.rs-top) .rs .main .k{font-size:12px}
+  }
+{% endstylesheet %}
+{% javascript %}
+  (function(){
+    var boot=function(){
+      var box=document.querySelector('.rs-unbox');
+      var v=box&&box.querySelector('.rs-unbox__video');
+      var slot=document.getElementById('rs-unbox-slot');
+      var homeBefore=document.querySelector('#box .bfs, .rs-one .bfs');
+      var mq=window.matchMedia('(min-width: 990px)');
+      var place=function(){
+        if(!box)return;
+        if(mq.matches){
+          if(slot&&box.parentNode!==slot)slot.appendChild(box);
+        }else if(homeBefore&&homeBefore.parentNode&&box.nextElementSibling!==homeBefore){
+          homeBefore.parentNode.insertBefore(box,homeBefore);
+        }
+      };
+      place();
+      if(mq.addEventListener)mq.addEventListener('change',place);
+      else if(mq.addListener)mq.addListener(place);
+      if(v){
+        v.muted=true;
+        v.defaultMuted=true;
+        v.playsInline=true;
+        v.setAttribute('playsinline','');
+        v.setAttribute('muted','');
+        var tryPlay=function(){
+          var p=v.play();
+          if(p&&p.catch)p.catch(function(){});
+        };
+        tryPlay();
+        if('IntersectionObserver' in window){
+          var io=new IntersectionObserver(function(entries){
+            entries.forEach(function(e){
+              if(e.isIntersecting)tryPlay();
+              else v.pause();
+            });
+          },{rootMargin:'200px 0px',threshold:0.01});
+          io.observe(v);
+        }
+      }
+      var mv=document.querySelector('.rs-main-video');
+      if(mv){
+        mv.muted=true;
+        mv.defaultMuted=true;
+        mv.playsInline=true;
+        mv.setAttribute('playsinline','');
+        mv.setAttribute('muted','');
+        var tryMain=function(){
+          var p=mv.play();
+          if(p&&p.catch)p.catch(function(){});
+        };
+        tryMain();
+        if('IntersectionObserver' in window){
+          var ioMain=new IntersectionObserver(function(entries){
+            entries.forEach(function(e){
+              if(e.isIntersecting)tryMain();
+              else mv.pause();
+            });
+          },{rootMargin:'200px 0px',threshold:0.01});
+          ioMain.observe(mv);
+        }
+      }
+    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+    else boot();
+  })();
+{% endjavascript %}
+{% schema %}
+{"name":"Plus ATC page (10-inch)","tag":"section","class":"rs-section","settings":[
+{"type":"select","id":"part","label":"Part","default":"one","options":[{"value":"one","label":"Kit, guarantee, gift, sound, how it works, compare"},{"value":"reviews","label":"Reviews heading"},{"value":"two","label":"Promise, FAQ, final call to action"}]},
+{"type":"text","id":"heading","label":"Product name on this page","default":"Margaret’s Rain Drum"}],
+"presets":[]}
+{% endschema %}

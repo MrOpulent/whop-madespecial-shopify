@@ -1,0 +1,11 @@
+--- /workspace/cro/plus-atc/golive/backup/theme.liquid	2026-11-28 12:52:06.526643868 +0400
++++ /workspace/cro/plus-atc/golive/backup/theme.liquid.after	2026-11-28 12:53:48.459559837 +0400
+@@ -152,7 +152,7 @@
+       {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+     </title>
+ 
+-    {% if template.suffix == 'rainsong' %}
++    {% if template.suffix == 'rainsong' or template.suffix == 'rainsong-plus-atc' %}
+       {% render 'rainsong-seo' %}
+     {% else %}
+     {% if page_description %}

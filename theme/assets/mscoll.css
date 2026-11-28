@@ -1,0 +1,131 @@
+/* mscoll: collections-page preview (mini buy box cards). Scoped to .mscoll. Uses the ms-* tokens from ms-home.css. */
+.mscoll .chead{padding:18px 0 4px}
+.mscoll .chead .k{margin:0 0 8px}
+.mscoll .chead h1{font-size:30px;line-height:1.06}
+.mscoll .chead .sub{margin:8px 0 8px;font-size:15.5px;line-height:1.45;color:var(--muted);max-width:30em}
+.mscoll .chead .rate{margin:0;font-size:14.5px}
+.mscoll .chead .rate .stars{display:inline-flex}
+/* who is it for */
+.mscoll .who{margin:14px 0 0}
+.mscoll .who-l{display:block;margin:0 0 8px;font:600 13.5px/1.3 var(--sans);color:var(--ink)}
+.mscoll .who-l span{font-weight:400;color:var(--muted)}
+.mscoll .chips{display:flex;gap:6px;margin:0 -20px;padding:2px 20px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mscoll .chips::-webkit-scrollbar{display:none}
+.mscoll .mc-chip{flex:none;min-height:44px;padding:0 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px/1 var(--sans);cursor:pointer;transition:background .15s,border-color .15s,color .15s;-webkit-tap-highlight-color:transparent}
+.mscoll .mc-chip:hover{border-color:var(--ink)}
+.mscoll .mc-chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+/* delivery + promises */
+.mscoll .strip{margin:12px 0 0;display:grid;gap:8px}
+.mscoll .eta{display:flex;gap:10px;align-items:center;margin:0;padding:10px 13px;border-radius:12px;background:#EEF3EE;color:var(--ink);font-size:14.5px;line-height:1.35}
+.mscoll .eta .ic{color:#1F6B67}
+.mscoll .eta b{font-weight:600}
+.mscoll .eta>span{text-wrap:balance}
+.mscoll .eta[hidden]{display:none}
+.mscoll .prom{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--ink)}
+.mscoll .prom li{display:inline-flex;align-items:center;gap:6px}
+.mscoll .prom .ic{color:var(--gold-ink)}
+@media (max-width:749px){
+ .mscoll .chead{padding:14px 0 2px}
+ .mscoll .chead .sub{display:none}
+ .mscoll .chead .rate{margin-top:10px}
+ .mscoll .who{margin-top:12px}
+ .mscoll .who-l span{display:none}
+ .mscoll .eta{padding:9px 12px;font-size:13.5px}
+ .mscoll .eta .ic{display:none}
+ .mscoll .strip{margin-top:10px;gap:7px}
+ .mscoll .prom{font-size:13px;gap:2px 12px}
+}
+/* cards */
+.mscoll .mcs{display:grid;grid-template-columns:1fr;gap:14px;padding-top:14px}
+.mscoll .mc{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--card);border:1px solid var(--line-2);border-radius:18px;box-shadow:0 1px 0 rgba(14,42,27,.04);transition:box-shadow .2s,border-color .2s}
+.mscoll .mc.is-pick{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 14px 30px rgba(14,42,27,.10)}
+.mscoll .mc-tag{position:absolute;top:-11px;left:14px;margin:0;padding:6px 11px;border-radius:999px;background:var(--gold);color:#fff;font:600 11.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.mscoll .mc-tag[hidden]{display:none}
+.mscoll .mc-top{display:grid;grid-template-columns:96px 1fr;gap:13px;align-items:start}
+.mscoll .mc-img{display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--paper-2)}
+.mscoll .mc-img img{width:100%;height:100%;object-fit:cover}
+.mscoll .mc-size{display:flex;align-items:center;gap:7px;margin:0 0 4px;font:600 12px/1.2 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--gold-ink)}
+.mscoll .mc-size i{flex:none;display:inline-block;border-radius:50%;border:1.5px solid var(--gold);background:rgba(184,145,90,.14)}
+.mscoll .mc-size .sep{opacity:.5}
+.mscoll .mc h3{font-size:20px;line-height:1.14}
+.mscoll .mc h3 a{color:inherit}
+.mscoll .mc-sound{margin:3px 0 5px;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.mscoll .mc-meta{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.mscoll .mc-meta .stars{display:inline-flex}
+.mscoll .mc-meta b{color:var(--ink);font-weight:600}
+.mscoll .mc-more{margin-left:auto;font-weight:600;color:var(--ink);border-bottom:1.5px solid var(--gold);line-height:1.2}
+/* buy box */
+.mscoll .mc-buy{display:grid;gap:10px;margin-top:auto}
+.mscoll .mc-packs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;border:0;min-width:0}
+.mscoll .mc-pack{position:relative;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mscoll .mc-pack input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.mscoll .mc-pack span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:center;transition:border-color .15s,background .15s,box-shadow .15s}
+.mscoll .mc-pack small{font:500 12px/1 var(--sans);color:var(--muted)}
+.mscoll .mc-pack b{font:600 15px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em}
+.mscoll .mc-pack input:checked+span{border-color:var(--ink);background:var(--sage);box-shadow:inset 0 0 0 1px var(--ink)}
+.mscoll .mc-pack input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.mscoll .mc-cap{margin:0;font-size:13.5px;line-height:1.35;color:var(--ink)}
+.mscoll .mc-cap b{color:#1D6A3E;font-weight:600}
+.mscoll .mc-cols{display:grid;gap:2px}
+.mscoll .mc-row{display:flex;align-items:center;gap:6px;min-height:44px}
+.mscoll .mc-row .n{flex:none;min-width:44px;font-size:13.5px;color:var(--muted)}
+.mscoll .mc-row .n b{color:var(--ink);font-weight:600}
+.mscoll .mc-sws{display:flex;flex-wrap:wrap;gap:0}
+.mscoll .mc-sw{position:relative;display:grid;place-items:center;width:35px;height:44px;cursor:pointer}
+.mscoll .mc-sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.mscoll .mc-sw i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);transition:box-shadow .15s}
+.mscoll .mc-sw input:checked+i{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
+.mscoll .mc-sw input:focus-visible+i{outline:2px solid var(--gold);outline-offset:4px}
+.mscoll .mc-sw input:disabled+i{opacity:.3}
+.mscoll .mc-mix{margin-left:auto;white-space:nowrap;min-height:44px;padding:0 2px;border:0;background:none;color:var(--ink);font:600 13.5px/1 var(--sans);cursor:pointer;border-bottom:0;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px;text-decoration-thickness:1.5px}
+.mscoll .mc-mix[hidden]{display:none}
+.mscoll .mc-incl{display:flex;align-items:center;gap:7px;min-height:44px;margin:0;font-size:13.5px;color:var(--muted)}
+.mscoll .mc-incl .ic{color:var(--gold-ink)}
+.mscoll .mc-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:0 16px;border:0;border-radius:14px;background:var(--ink);color:#fff;font:600 16.5px/1.1 var(--sans);letter-spacing:-.005em;cursor:pointer;box-shadow:0 8px 20px rgba(14,42,27,.2);transition:background .15s,transform .15s;-webkit-tap-highlight-color:transparent}
+.mscoll .mc-add:hover{background:var(--ink-2)}
+.mscoll .mc-add:active{transform:scale(.99)}
+.mscoll .mc-add[disabled]{opacity:.75;cursor:progress}
+.mscoll .mc-add .num{font-variant-numeric:tabular-nums lining-nums}
+.mscoll .mc-add.link{text-decoration:none}
+.mscoll .mc-err{margin:0;padding:9px 12px;border-radius:10px;background:#FBEDEA;color:#7A2A1E;font-size:13.5px;line-height:1.4}
+.mscoll .mc-err[hidden]{display:none}
+.mscoll .mc-err a{font-weight:600;text-decoration:underline}
+/* one review */
+.mscoll .quote{margin:22px auto 0;max-width:640px;padding:18px 20px;border:1px solid var(--line-2);border-radius:16px;background:var(--card);text-align:center}
+.mscoll .quote .stars{display:inline-flex;color:var(--gold)}
+.mscoll .quote blockquote{margin:8px 0 6px;font:italic 350 18px/1.4 var(--serif);color:var(--ink)}
+.mscoll .quote figcaption{font-size:13px;color:var(--muted)}
+.mscoll .quote figure{margin:0}
+.mscoll .mc-note{margin:16px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+/* sticky offer bar */
+.mscoll-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--ink,#0E2A1B);color:#F7F3EC;box-shadow:0 -8px 24px rgba(14,42,27,.2);transform:translateY(110%);transition:transform .25s ease;font-family:var(--sans,"Instrument Sans",sans-serif)}
+.mscoll-bar.on{transform:none}
+.mscoll-bar p{margin:0;font-size:12.5px;line-height:1.35;color:rgba(247,243,236,.78)}
+.mscoll-bar p b{display:block;font-size:14.5px;color:#fff;font-weight:600}
+.mscoll-bar a{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:#F7F3EC;color:#0E2A1B;font:600 15px/1 var(--sans,sans-serif);text-decoration:none}
+@media (prefers-reduced-motion:reduce){.mscoll-bar{transition:none}}
+/* page-level: hide the sitewide sale banner on this view (offer is stated once, from real pack prices) */
+body:has(.mscoll[data-hide-bar="true"]) .essential_countdown_annoucement_bar_wrapper,
+body:has(.mscoll[data-hide-bar="true"]) [class*="essential_countdown_annoucement"]{display:none!important}
+/* desktop */
+@media (min-width:750px){
+ .mscoll .chead{padding:34px 0 6px;text-align:center}
+ .mscoll .chead h1{font-size:44px}
+ .mscoll .chead .sub{margin:12px auto 10px;font-size:17px}
+ .mscoll .chead .rate{justify-content:center}
+ .mscoll .who{text-align:center}
+ .mscoll .chips{justify-content:center;margin:0;padding:2px 0 4px;overflow:visible}
+ .mscoll .strip{justify-items:center}
+ .mscoll .eta{width:max-content;max-width:100%}
+ .mscoll .prom{justify-content:center}
+}
+@media (min-width:900px){
+ .mscoll .mcs{grid-template-columns:repeat(3,1fr);gap:20px;padding-top:22px;align-items:stretch}
+ .mscoll .mc{padding:16px;gap:14px}
+ .mscoll .mc-top{grid-template-columns:1fr;gap:12px}
+ .mscoll .mc-img{aspect-ratio:4/3}
+ .mscoll .mc h3{font-size:23px}
+ .mscoll .mc-top .mc-id{display:grid;gap:0}
+ .mscoll .mc-bar{display:none}
+}
+@media (max-width:360px){.mscoll .mc-top{grid-template-columns:80px 1fr}.mscoll .mc-pack b{font-size:14px}}
