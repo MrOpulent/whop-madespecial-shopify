@@ -118,7 +118,7 @@ Files this agent deliberately never wrote: `assets/base.css`, `templates/collect
 
 ## Checks done on each go-live
 
-Headful Chrome at 390 px and 1440 px, trackers blocked, carts cleared, no payment taken. Pro and Plus: 2-pack preselected and the correct totals, Kaching bundle property present, cart drawer opens, checkout reached at `checkout.madespecial.store` (Whop) and stopped at the contact form. mscoll: all 12 pack/color add cases pass at 390 px, no horizontal overflow, original `?view=ms` unchanged. Protected files' md5s were unchanged after every publish.
+Headful Chrome at 390 px and 1440 px, trackers blocked, carts cleared, no payment taken. Pro: live page serves the new template, 2-pack $159.99 preselected. Plus: 2-pack preselected at $299.99, Kaching bundle property present, cart drawer opens, checkout reached at `checkout.madespecial.store` (Whop) and stopped at the contact form. mscoll: all 12 pack/color add cases pass at 390 px, no horizontal overflow, original `?view=ms` unchanged. Protected files' md5s were unchanged after every publish.
 
 ## What Dishant needs to do
 
