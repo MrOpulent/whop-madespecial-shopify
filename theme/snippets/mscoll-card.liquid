@@ -1,0 +1,80 @@
+{%- comment -%}
+  mscoll card: a compact product card that is also a mini buy box (pack + color + add to bag).
+  Params: p (product), key (pocket|pro|plus), img, size_in (4|6|10), size_dot (px), notes, name, sound, best, shop_avg, shop_cnt
+  Pack totals are the same fallbacks the product pages print (USD). mscoll.js replaces them with the live Kaching bar values.
+  Outside USD there is no quick add: the card shows the single price and a link to the product page.
+{%- endcomment -%}
+{%- liquid
+  assign v0 = p.selected_or_first_available_variant
+  assign unit = v0.price
+  assign usd = false
+  if cart.currency.iso_code == 'USD'
+    assign usd = true
+  endif
+  case key
+    when 'pocket'
+      assign t2 = unit | times: 1.6 | divided_by: 100 | floor | times: 100 | plus: 99
+      assign t3 = unit | times: 2.22 | divided_by: 100 | floor | times: 100 | plus: 99
+      assign t4 = unit | times: 2.8 | divided_by: 100 | floor | times: 100 | plus: 99
+    when 'pro'
+      assign t2 = 15999
+      assign t3 = 19999
+      assign t4 = 24999
+    else
+      assign t2 = 29999
+      assign t3 = 35999
+      assign t4 = 41999
+  endcase
+  assign s2 = unit | times: 2 | minus: t2
+  assign s3 = unit | times: 3 | minus: t3
+  assign s4 = unit | times: 4 | minus: t4
+  assign rc = p.metafields.reviews.rating_count.value | default: 0 | times: 1
+  assign rv = p.metafields.reviews.rating.value.rating | default: 0 | times: 1.0
+  assign r_scope = 'reviews'
+  if rc == 0
+    assign rc = shop_cnt
+    assign rv = shop_avg
+    assign r_scope = 'store reviews'
+  endif
+  assign opt = p.options_with_values | where: 'name', 'Colour' | first
+-%}
+<article class="mc" data-mc="{{ key }}" data-handle="{{ p.handle }}" data-url="{{ p.url }}">
+  <p class="mc-tag" hidden></p>
+  <div class="mc-top">
+    <a class="mc-img" href="{{ p.url }}" data-pdp aria-label="{{ name | escape }}">
+      {{ img | image_url: width: 360 | image_tag: loading: 'eager', fetchpriority: 'high', widths: '180, 270, 360, 540, 720', sizes: '(min-width: 900px) 33vw, 96px', alt: name }}
+    </a>
+    <div class="mc-id">
+      <p class="mc-size"><i style="width:{{ size_dot }}px;height:{{ size_dot }}px" aria-hidden="true"></i><span>{{ size_in }}-inch</span><span class="sep" aria-hidden="true">·</span><span>{{ notes }} notes</span></p>
+      <h3><a href="{{ p.url }}" data-pdp>{{ name }}</a></h3>
+      <p class="mc-sound">{{ sound }}. Best for {{ best }}.</p>
+      <div class="mc-meta">
+        {%- if rc > 0 and rv > 0 -%}<span class="mc-r">{% render 'ms-stars', s: 13 %} <b class="num">{{ rv | round: 1 }}</b> <span class="num">{{ rc }}</span> {{ r_scope }}</span>{%- endif -%}
+        <a class="mc-more" href="{{ p.url }}" data-pdp>See details</a>
+      </div>
+    </div>
+  </div>
+  {%- if usd and p.available -%}
+  <div class="mc-buy" data-buy>
+    <fieldset class="mc-packs"><legend class="visually-hidden">How many drums</legend>
+      {%- for n in (1..4) -%}
+        {%- case n -%}{%- when 1 -%}{%- assign tn = unit -%}{%- when 2 -%}{%- assign tn = t2 -%}{%- when 3 -%}{%- assign tn = t3 -%}{%- else -%}{%- assign tn = t4 -%}{%- endcase -%}
+        <label class="mc-pack"><input type="radio" name="pk-{{ key }}" value="{{ n }}"{% if n == 2 %} checked{% endif %}><span><small>{{ n }} {% if n == 1 %}drum{% else %}drums{% endif %}</small><b data-t="{{ n }}">{{ tn | money }}</b></span></label>
+      {%- endfor -%}
+    </fieldset>
+    <p class="mc-cap" data-cap><b>Keep one, give one</b> · save <span class="num">{{ s2 | money }}</span></p>
+    {%- if opt != blank -%}
+    <div class="mc-cols" data-cols></div>
+    {%- elsif key == 'pocket' -%}
+    <p class="mc-incl">{% render 'ms-ic', i: 'gift', s: 16 %}<span>Mallet included, ready to play</span></p>
+    {%- endif -%}
+    <button type="button" class="mc-add" data-add><span data-add-t>Add 2 to bag</span><span aria-hidden="true">·</span><span class="num" data-add-p>{{ t2 | money }}</span></button>
+    <p class="mc-err" role="alert" hidden data-err></p>
+  </div>
+  <script type="application/json" class="mc-data">{"handle":{{ p.handle | json }},"pid":{{ p.id }},"unit":{{ unit }},"t":{"1":{{ unit }},"2":{{ t2 }},"3":{{ t3 }},"4":{{ t4 }}},"colors":[{%- if opt != blank -%}{%- for c in opt.values -%}{%- assign vv = p.variants | where: 'option1', c | first -%}{%- if vv -%}{"n":{{ c | json }},"id":{{ vv.id }},"a":{{ vv.available }},"h":"{%- case c -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888888{%- endcase -%}"}{%- unless forloop.last -%},{%- endunless -%}{%- endif -%}{%- endfor -%}{%- endif -%}],"single":{{ v0.id }}}</script>
+  {%- else -%}
+  <div class="mc-buy">
+    <a class="mc-add link" href="{{ p.url }}" data-pdp><span>Choose your pack</span><span aria-hidden="true">·</span><span class="num">from {{ unit | money }}</span></a>
+  </div>
+  {%- endif -%}
+</article>
