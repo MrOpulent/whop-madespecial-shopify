@@ -890,7 +890,6 @@
       var cur = currency || (window.Shopify && Shopify.currency && Shopify.currency.active) || 'USD';
       var id = clickId();
       var dedupe = (id || 'cart') + ':addtocart:' + items[0].item_id + ':' + now;
-      try { axon('track', 'add_to_cart', { currency: cur, value: value, items: items }, { dedupe_id: dedupe }); } catch (e) {}
       if (!id) return;
       // The store script sends "addtocart". The Shopify guide says "AddToCart".
       // One RedTrack type only: AddToCart (the type RedTrack maps). The lowercase copy double-counted.
