@@ -119,6 +119,7 @@ function setCur(i){if(!tr||(i===cur&&tr.dataset.init))return;tr.dataset.init=1;c
   if(gal){gal.classList.toggle('kit-on',hide);var pill=gal.querySelector(':scope > .listen')||gal.querySelector('.listen');if(pill){pill.hidden=hide;pill.setAttribute('aria-hidden',hide?'true':'false');if(hide)pill.tabIndex=-1;else pill.removeAttribute('tabindex')}}}
 function go(i){if(!tr)return;i=Math.max(0,Math.min(N-1,i));tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'});setCur(i)}
 function syncColour(col){var c=col||drum1Colour();if(!c||!tr)return;var sl=Array.prototype.slice.call(tr.children);
+  var mid=(DATA.media||{})[c+'|'+SIZE];if(mid){var tv=sl.findIndex(function(x){return x.dataset.mid===String(mid)});if(tv>=0){if(tv!==cur)go(tv);return}}/* exact colour + size photo */
   if(sl[cur]&&sl[cur].dataset.colour===c)return;var t=sl.findIndex(function(x){return x.dataset.render&&x.dataset.colour===c});if(t>=0)go(t)}
 if(tr){var raf;tr.addEventListener('scroll',function(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){setCur(Math.round(tr.scrollLeft/tr.clientWidth))})},{passive:true});
   var dx=null,sl0=0;tr.addEventListener('mousedown',function(e){dx=e.clientX;sl0=tr.scrollLeft;tr.style.scrollSnapType='none'});
@@ -312,7 +313,7 @@ function swapCountdownOff(){
 document.addEventListener('change',function(e){var t=e.target;if(!(t.matches&&t.matches('.rs input[name="rs-size"]')))return;
   SIZE=t.value;var pill=$('rx-size');if(pill)pill.textContent=t.dataset.short||t.value;
   var id=(DATA.variants||{})[colours()[0]+'|'+SIZE];if(id){try{var u=new URL(location.href);u.searchParams.set('variant',id);history.replaceState(history.state,'',u)}catch(err){}}
-  fallbackForm();kSync().then(function(){setTimeout(paintPrices,150)})});
+  syncColour();fallbackForm();kSync().then(function(){setTimeout(paintPrices,150)})});
 /* ---------- boot ---------- */
 paintSummary();syncColour();initSticky();
 var tries=0;(function boot(){if(kBlock()&&qa('.kaching-bundles__bar-price').length){paintPrices();kSync();
