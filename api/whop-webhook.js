@@ -1,7 +1,7 @@
 // api/whop-webhook.js — Whop "payment succeeded" -> paid Shopify order (same prices + discount as the cart).
 // api/reconcile.js reuses fulfil(). Ad pixels are optional and run only after the order exists (lib/server-ads.js).
 // Env: lib/shopify.js vars + WHOP_API_KEY, WHOP_WEBHOOK_SECRET, optional REDTRACK_POSTBACK_URL / REDTRACK_TRACKING_ORIGIN / REDTRACK_EVENT
-// Purchase pixels (TikTok / Snap / Pinterest) are a separate step after the order exists. They run only when
+// Purchase pixels (TikTok / Snap / Pinterest, and AppLovin via lib/axon-capi.js) are a separate step after the order exists. They run only when
 // SERVER_ADS_ENABLED is on, and a failure there cannot change this response. See lib/server-ads.js.
 import { adminGql } from "../lib/shopify.js";
 import { getPayment, verifyWebhook, unpackMeta } from "../lib/whop.js";
@@ -11,6 +11,7 @@ import { journey } from "../lib/http.js";
 import { whopRefundToShopify } from "./shopify-webhook.js";
 import { clickIdFrom, postRedtrack } from "../lib/ads.js";
 import { reportServerAds } from "../lib/server-ads.js";
+import { reportAxonPurchase } from "../lib/axon-capi.js";
 import { buildCompleted, sendOutcraft } from "../lib/outcraft.js";
 
 const amt = (c) => (c / 100).toFixed(2);
@@ -184,6 +185,30 @@ export async function fulfil(d) {
         });
       } catch {
         console.log("server_ads network=- event_id=- status=- error=guard");
+      }
+    }
+
+    // AppLovin server Purchase for every paid order (lib/axon-capi.js). Off unless AXON_CAPI is test or on.
+    // Same rules as above: after the order exists, never throws, gives up after ~2.5s.
+    if (!r.orderCreate.userErrors.length && r.orderCreate.order?.id) {
+      try {
+        await reportAxonPurchase({
+          payId: d.id,
+          orderName: r.orderCreate.order.name,
+          attrs,
+          email,
+          phone: rawPhone,
+          country: sa.country,
+          currency: o.c,
+          totalCents: o.t,
+          lines: o.l,
+          names: o.nm,
+          discountCodes: String(o.dc || "").split(","),
+          ip: (p && p.ip_address) || d.ip_address || "",
+          paidAt: d.paid_at,
+        });
+      } catch {
+        console.log("axon_capi event_id=- status=- error=guard");
       }
     }
 

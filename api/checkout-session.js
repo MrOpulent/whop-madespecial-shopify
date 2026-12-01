@@ -7,7 +7,21 @@ import { cors, baseUrl, journey } from "../lib/http.js";
 import { clickIdFrom, postRedtrack } from "../lib/ads.js";
 import { campaignTags } from "../lib/campaign.js";
 import { retainCheckoutStart } from "../lib/checkout-log.js";
+import { publicIp } from "../lib/server-ads.js";
 import crypto from "node:crypto";
+
+// The shopper's browser and IP, for AppLovin's server Purchase (lib/axon-capi.js requires both).
+// Added only when the attributes stay within the size the rest of tracking already keeps to.
+export function withDevice(at, req) {
+  const h = req?.headers || {};
+  const ua = String(h["user-agent"] || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 300);
+  const ip = publicIp(String(h["x-real-ip"] || h["x-vercel-forwarded-for"] || h["x-forwarded-for"] || "").split(",")[0].trim());
+  for (const [k, v] of [["client_ip_address", ip], ["client_user_agent", ua]]) {
+    if (!v || at[k]) continue;
+    if (JSON.stringify({ ...at, [k]: v }).length <= 1800) at[k] = v;
+  }
+  return at;
+}
 
 // The shopper's cookie choice on the store (Shopify consent), so the checkout respects it for Clarity
 const consent = (c) => (c && typeof c === "object" ? { a: c.analytics === true ? 1 : c.analytics === false ? 0 : null, m: c.marketing === true ? 1 : c.marketing === false ? 0 : null } : null);
@@ -39,6 +53,7 @@ export default async function handler(req, res) {
     try { p = await priceCart(b); }
     catch (e) { journey("-", "cart_rejected", { error: e.code || e.message, total: b.total_price, currency: b.currency, country: b.market_country }, true); throw e; }
     const at = orderAttributes(b.attributes, b.tracking);
+    withDevice(at, req);
     const cl = clarityCookies(b.clarity);
     const token = createSession({
       mk: p.market, cur: p.currency, tot: p.total, gross: p.gross,
