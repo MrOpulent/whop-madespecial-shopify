@@ -1,4 +1,4 @@
-{%- comment -%} SIZE TEST ATC (1 Dec 2026). Copy of rainsong10atc-info (Plus ATC layout) for steel-tongue-rain-drum-9-note-size-test. Title, size pill and description come from the product; set prices are the unit price x quantity until the Kaching widget paints the real bundle prices. Plus-only claims (11 notes, 10-inch, 7 extras worth $100, bonus kits) are removed. Same DOM hooks (#pp #ps #po #pq .set .cl) so rainsong.js and the Kaching bridge work unchanged. {%- endcomment -%}
+{%- comment -%} SIZE TEST ATC (1 Dec 2026). Copy of rainsong10atc-info (Plus ATC layout) for steel-tongue-rain-drum-9-note-size-test. Title, size pill and description come from the product; a Size picker (handled by sizetest-atc.js) switches Standard / XL / XXL; set prices are the unit price x quantity until the Kaching widget paints the real bundle prices. Plus-only claims (11 notes, 10-inch, 7 extras worth $100, bonus kits) are removed. Same DOM hooks (#pp #ps #po #pq .set .cl) so rainsong.js and the Kaching bridge work unchanged. {%- endcomment -%}
 {%- liquid
   assign rs_opt = product.options_with_values | where: 'name', 'Colour' | first
   if rs_opt == blank
@@ -64,6 +64,16 @@
 @media (min-width:990px){.rsx h1{font-size:46px}.rsx .rx-promise{font-size:24px}}
 @media (max-width:359px){.rsx h1{font-size:34px}.rsx .rx-pts li{font-size:14.5px}.rsx .rx-vs__imgs img:nth-child(n+3){display:none}}
 @media (prefers-reduced-motion:reduce){.rsx .rx-vs summary .ic{transition:none}}
+.rsx .rx-sizes{border:0;margin:0;padding:18px var(--s3) 0;min-width:0}
+.rsx .rx-sizes legend{padding:0;margin:0 0 10px}
+.rsx .rx-sz{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rsx .rx-szo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:11px 6px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,box-shadow .15s}
+.rsx .rx-szo b{font:600 14.5px/1.2 var(--sans);color:var(--ink)}
+.rsx .rx-szo small{font-size:12.5px;line-height:1.2;color:var(--muted)}
+.rsx .rx-szo .num{font-size:13.5px;color:var(--text)}
+.rsx .rx-szo:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.rsx .rx-szo:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.rsx .rx-szo{transition:none}}
 </style>
 <div class="rs rs-info rsx">
 <div class="pinfo">
@@ -80,13 +90,15 @@
   assign rx_w = rx_r | times: 20 | round: 1
 -%}
 {%- if rx_n > 9 and rx_r >= 4 -%}<button type="button" class="rx-rate" data-scroll="rs-proof" aria-label="Rated {{ rx_r | round: 1 }} out of 5 from {{ rx_n }} Made Special customer reviews. See customer videos."><span class="rx-stars" aria-hidden="true"><span class="rx-stars__on" style="width:{{ rx_w }}%">★★★★★</span>★★★★★</span><span class="rx-rate__t"><b class="num">{{ rx_r | round: 1 }}</b> out of 5 · <u class="num">{{ rx_n }} Made Special reviews</u></span></button>{%- endif -%}
-<h1>{{ product.title | split: ' (' | first }}{%- if rs_v.option2 != blank %} <span class="rx-size">{{ rs_v.option2 | split: ' (' | first | escape }}</span>{%- endif -%}</h1>
+<h1>{{ product.title | split: ' (' | first }}{%- if rs_v.option2 != blank %} <span class="rx-size" id="rx-size">{{ rs_v.option2 | split: ' (' | first | escape }}</span>{%- endif -%}</h1>
 <p class="rx-promise">Set it outside. <em>The rain plays it.</em></p>
 <div class="rx-desc">{{ product.description }}</div>
 <div class="priceline"><span class="p num" id="pp">{{ p2t | money }}</span>{%- if p2w > p2t -%}<s class="num" id="ps">{{ p2w | money }}</s><span class="off num" id="po">{{ p2c }}% off</span>{%- else -%}<s class="num" id="ps"></s><span class="off num" id="po"></span>{%- endif -%}</div>
 <p class="pq num" id="pq"><b>2 drums, {{ p2 | money }} each.</b> Or {{ rs_unit | money }} for one.</p>
 
 </div>
+{%- assign rs_sz = product.options_with_values | where: 'name', 'Size' | first -%}
+{%- if rs_sz and rs_sz.values.size > 1 -%}<fieldset class="rx-sizes" id="rx-sizes"><legend class="eyebrow">Choose your size</legend><div class="rx-sz">{%- for s in rs_sz.values -%}{%- assign sv = product.variants | where: 'option2', s | first -%}{%- assign s_short = s | split: ' (' | first -%}<label class="rx-szo"><input class="vh" type="radio" name="rs-size" value="{{ s | escape }}" data-short="{{ s_short | escape }}"{% if s == rs_v.option2 %} checked{% endif %}><b>{{ s_short | remove: ' Raindrum' }}</b>{%- if s contains '(' -%}<small>{{ s | split: '(' | last | remove: ')' }}</small>{%- else -%}<small>Original size</small>{%- endif -%}<span class="num">{{ sv.price | money }}</span></label>{%- endfor -%}</div></fieldset>{%- endif -%}
 <fieldset class="sets" id="buy"><legend class="vh">Choose your set</legend><div class="sethead" aria-hidden="true"><p class="eyebrow" style="margin:0">How many drums?</p><span>Prices in {{ cart.currency.iso_code }}</span></div>
 {%- liquid
   assign per = rs_unit
