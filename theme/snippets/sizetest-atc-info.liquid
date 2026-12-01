@@ -1,0 +1,125 @@
+{%- comment -%} SIZE TEST ATC (1 Dec 2026). Copy of rainsong10atc-info (Plus ATC layout) for steel-tongue-rain-drum-9-note-size-test. Title, size pill and description come from the product; set prices are the unit price x quantity until the Kaching widget paints the real bundle prices. Plus-only claims (11 notes, 10-inch, 7 extras worth $100, bonus kits) are removed. Same DOM hooks (#pp #ps #po #pq .set .cl) so rainsong.js and the Kaching bridge work unchanged. {%- endcomment -%}
+{%- liquid
+  assign rs_opt = product.options_with_values | where: 'name', 'Colour' | first
+  if rs_opt == blank
+    assign rs_opt = product.options_with_values | first
+  endif
+-%}
+{%- liquid
+  assign rs_v = product.selected_or_first_available_variant
+  assign rs_unit = rs_v.price
+  assign rs_cmp = rs_v.compare_at_price | default: rs_v.price
+  assign rs_head = rs_heading | default: 'Margaret’s Rain Drum'
+  assign p2t = rs_unit | times: 2
+  assign p2 = p2t | plus: 1 | divided_by: 2
+  assign p2w = rs_cmp | times: 2
+  assign p2s = p2w | minus: p2t
+  assign p2c = p2s | times: 100 | divided_by: p2w
+  assign p1s = rs_cmp | minus: rs_unit
+  assign p1c = p1s | times: 100 | divided_by: rs_cmp
+-%}
+<style id="rs-price-boot">.blocky-featured-product:has(.rs-top) .blocky-product-submit{--rs-price:{{ rs_unit | money | json }}}</style>
+<style id="rx-css">
+/* PLUS ATC TEST VARIANT (28 Nov 2026): above-the-fold rewrite. Scoped to .rsx (this template only). */
+.rsx .pinfo{padding-top:18px}
+.rsx .rx-rate{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;margin:0 0 10px;font:500 14.5px/1.3 var(--sans);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left}
+.rsx .rx-rate u{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.rsx .rx-rate b{font-weight:600;color:var(--ink)}
+.rsx .rx-stars{position:relative;display:inline-block;font-size:15px;letter-spacing:1px;color:#D9CDB8;line-height:1;flex:none}
+.rsx .rx-stars__on{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--gold)}
+.rsx h1{font-size:40px;line-height:1.04;margin:0 0 8px}
+.rsx .rx-size{display:inline-block;vertical-align:middle;margin-left:6px;font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 9px;position:relative;top:-4px;white-space:nowrap}
+.rsx .rx-promise{font-family:var(--serif);font-size:22px;line-height:1.25;color:var(--ink);margin:0 0 14px;font-variation-settings:"opsz" 48}
+.rsx .rx-promise em{font-style:italic;font-weight:300}
+.rsx .rx-pts{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}
+.rsx .rx-pts li{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;font-size:15.5px;line-height:1.42;color:var(--text)}
+.rsx .rx-pts .ic{color:var(--teal);margin-top:1px}
+.rsx .rx-pts b{font-weight:600;color:var(--ink)}
+.rsx .rx-desc{margin:0 0 16px;font-size:15.5px;line-height:1.5;color:var(--text)}
+.rsx .rx-desc p{margin:0 0 8px}
+.rsx .rx-link{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gold);cursor:pointer}
+.rsx .priceline{padding:12px 0}
+.rsx .pq{padding-bottom:6px}
+.rsx .sets{padding-top:18px}
+.rsx .set .tag{margin-bottom:4px}
+/* value stack: the $100 of included extras, one tap from the price */
+.rsx .rx-vs{margin:10px 0 0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.rsx .rx-vs summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rsx .rx-vs summary::-webkit-details-marker{display:none}
+.rsx .rx-vs__imgs{display:flex;flex:none}
+.rsx .rx-vs__imgs img,.rsx .rx-vs__imgs i{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid var(--card);margin-left:-9px;background:#EFE8DC}
+.rsx .rx-vs__imgs img:first-child{margin-left:0}
+.rsx .rx-vs__imgs i{display:grid;place-items:center;font:600 12px/1 var(--sans);color:var(--paper);background:var(--holly)}
+.rsx .rx-vs__t{display:block;min-width:0;font-size:14.5px;line-height:1.3;color:var(--text)}
+.rsx .rx-vs__t b{display:block;font:600 10.5px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--holly);margin-bottom:3px}
+.rsx .rx-vs__t strong{font-weight:600;color:var(--ink)}
+.rsx .rx-vs summary .ic{margin-left:auto;flex:none;color:var(--muted);transition:transform .2s}
+.rsx .rx-vs[open] summary .ic{transform:rotate(180deg)}
+.rsx .rx-vs__l{list-style:none;margin:0;padding:4px 14px 6px;border-top:1px solid var(--line-2)}
+.rsx .rx-vs__l li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:14.5px;color:var(--text)}
+.rsx .rx-vs__l li s{color:var(--muted);text-decoration-color:var(--muted)}
+.rsx .rx-vs__l li.tot{border-bottom:0;font-weight:600;color:var(--ink)}
+.rsx .rx-vs__l li.tot b{color:var(--teal);font-weight:600}
+.rsx .rx-vs__more{display:block;margin:0;padding:2px 14px 14px;font-size:14px}
+@media (min-width:990px){.rsx h1{font-size:46px}.rsx .rx-promise{font-size:24px}}
+@media (max-width:359px){.rsx h1{font-size:34px}.rsx .rx-pts li{font-size:14.5px}.rsx .rx-vs__imgs img:nth-child(n+3){display:none}}
+@media (prefers-reduced-motion:reduce){.rsx .rx-vs summary .ic{transition:none}}
+</style>
+<div class="rs rs-info rsx">
+<div class="pinfo">
+{%- liquid
+  assign rx_usd = false
+  if cart.currency.iso_code == 'USD'
+    assign rx_usd = true
+  endif
+-%}
+{%- liquid
+  # Real Judge.me store rating (shop metafields written by Judge.me). Hidden if Judge.me ever stops writing them or the count drops under 10.
+  assign rx_r = shop.metafields.judgeme.all_reviews_rating.value | default: shop.metafields.judgeme.all_reviews_rating | plus: 0
+  assign rx_n = shop.metafields.judgeme.all_reviews_count.value | default: shop.metafields.judgeme.all_reviews_count | plus: 0
+  assign rx_w = rx_r | times: 20 | round: 1
+-%}
+{%- if rx_n > 9 and rx_r >= 4 -%}<button type="button" class="rx-rate" data-scroll="rs-proof" aria-label="Rated {{ rx_r | round: 1 }} out of 5 from {{ rx_n }} Made Special customer reviews. See customer videos."><span class="rx-stars" aria-hidden="true"><span class="rx-stars__on" style="width:{{ rx_w }}%">★★★★★</span>★★★★★</span><span class="rx-rate__t"><b class="num">{{ rx_r | round: 1 }}</b> out of 5 · <u class="num">{{ rx_n }} Made Special reviews</u></span></button>{%- endif -%}
+<h1>{{ product.title | split: ' (' | first }}{%- if rs_v.option2 != blank %} <span class="rx-size">{{ rs_v.option2 | split: ' (' | first | escape }}</span>{%- endif -%}</h1>
+<p class="rx-promise">Set it outside. <em>The rain plays it.</em></p>
+<div class="rx-desc">{{ product.description }}</div>
+<div class="priceline"><span class="p num" id="pp">{{ p2t | money }}</span>{%- if p2w > p2t -%}<s class="num" id="ps">{{ p2w | money }}</s><span class="off num" id="po">{{ p2c }}% off</span>{%- else -%}<s class="num" id="ps"></s><span class="off num" id="po"></span>{%- endif -%}</div>
+<p class="pq num" id="pq"><b>2 drums, {{ p2 | money }} each.</b> Or {{ rs_unit | money }} for one.</p>
+
+</div>
+<fieldset class="sets" id="buy"><legend class="vh">Choose your set</legend><div class="sethead" aria-hidden="true"><p class="eyebrow" style="margin:0">How many drums?</p><span>Prices in {{ cart.currency.iso_code }}</span></div>
+{%- liquid
+  assign per = rs_unit
+  assign tot = rs_unit
+  assign tot = rs_unit | times: 2
+  assign per = tot | plus: 1 | divided_by: 2
+  assign was = rs_cmp | times: 2
+  assign save = was | minus: tot
+  assign pc = save | times: 100 | divided_by: was
+-%}<div class="set on" data-q="2" data-name="Keep one, give one"><label class="sl"><input class="vh" type="radio" name="set" value="2" checked><span class="r" aria-hidden="true"></span><span class="sb"><span class="tag">Best for gifting</span><span class="n">Keep one, give one</span><span class="m"><span class="num" data-f="per">{{ per | money }}</span> each<span class="nb"> · <b class="sv" data-f="save">Save {{ save | divided_by: 100 | times: 100 | money_without_trailing_zeros }}</b></span></span></span><span class="pr num"><b data-f="tot">{{ tot | money }}</b><s data-f="was">{{ was | money }}</s><span class="pc" data-f="pc">{{ pc }}% off</span></span></label><div class="incl"><div class="cl"><span class="cn">Drum 1 <small>· for you</small></span><span class="sws" role="radiogroup" aria-label="Drum 1 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c10" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div><div class="cl"><span class="cn">Drum 2 <small>· to give</small></span><span class="sws" role="radiogroup" aria-label="Drum 2 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c11" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div></div></div>
+{%- liquid
+  assign per = rs_unit
+  assign tot = rs_unit
+  assign tot = rs_unit | times: 3
+  assign per = tot | plus: 1 | divided_by: 3
+  assign was = rs_cmp | times: 3
+  assign save = was | minus: tot
+  assign pc = save | times: 100 | divided_by: was
+-%}<div class="set" data-q="3" data-name="Family set"><label class="sl"><input class="vh" type="radio" name="set" value="3"><span class="r" aria-hidden="true"></span><span class="sb"><span class="n">Family set</span><span class="m"><span class="num" data-f="per">{{ per | money }}</span> each<span class="nb"> · <b class="sv" data-f="save">Save {{ save | divided_by: 100 | times: 100 | money_without_trailing_zeros }}</b></span></span></span><span class="pr num"><b data-f="tot">{{ tot | money }}</b><s data-f="was">{{ was | money }}</s><span class="pc" data-f="pc">{{ pc }}% off</span></span></label><div class="incl"><div class="cl"><span class="cn">Drum 1 <small>· for you</small></span><span class="sws" role="radiogroup" aria-label="Drum 1 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c20" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div><div class="cl"><span class="cn">Drum 2 <small>· to give</small></span><span class="sws" role="radiogroup" aria-label="Drum 2 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c21" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div><div class="cl"><span class="cn">Drum 3 <small>· to give</small></span><span class="sws" role="radiogroup" aria-label="Drum 3 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c22" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div></div></div>
+{%- liquid
+  assign per = rs_unit
+  assign tot = rs_unit
+  assign tot = rs_unit | times: 4
+  assign per = tot | plus: 2 | divided_by: 4
+  assign was = rs_cmp | times: 4
+  assign save = was | minus: tot
+  assign pc = save | times: 100 | divided_by: was
+-%}<div class="set" data-q="4" data-name="Four to share"><label class="sl"><input class="vh" type="radio" name="set" value="4"><span class="r" aria-hidden="true"></span><span class="sb"><span class="tag v">Lowest per drum</span><span class="n">Four to share</span><span class="m"><span class="num" data-f="per">{{ per | money }}</span> each<span class="nb"> · <b class="sv" data-f="save">Save {{ save | divided_by: 100 | times: 100 | money_without_trailing_zeros }}</b></span></span></span><span class="pr num"><b data-f="tot">{{ tot | money }}</b><s data-f="was">{{ was | money }}</s><span class="pc" data-f="pc">{{ pc }}% off</span></span></label><div class="incl"><div class="cl"><span class="cn">Drum 1 <small>· for you</small></span><span class="sws" role="radiogroup" aria-label="Drum 1 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c30" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div><div class="cl"><span class="cn">Drum 2 <small>· to give</small></span><span class="sws" role="radiogroup" aria-label="Drum 2 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c31" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div><div class="cl"><span class="cn">Drum 3 <small>· to give</small></span><span class="sws" role="radiogroup" aria-label="Drum 3 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c32" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div><div class="cl"><span class="cn">Drum 4 <small>· to give</small></span><span class="sws" role="radiogroup" aria-label="Drum 4 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c33" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div></div></div>
+{%- liquid
+  assign per = rs_unit
+  assign tot = rs_unit
+  assign was = rs_cmp | times: 1
+  assign save = was | minus: tot
+  assign pc = save | times: 100 | divided_by: was
+-%}<div class="set" data-q="1" data-name="Just for me"><label class="sl"><input class="vh" type="radio" name="set" value="1"><span class="r" aria-hidden="true"></span><span class="sb"><span class="n">Just one</span><span class="m">1 drum<span class="nb"> · <b class="sv" data-f="save">Save {{ save | divided_by: 100 | times: 100 | money_without_trailing_zeros }}</b></span></span></span><span class="pr num"><b data-f="tot">{{ tot | money }}</b><s data-f="was">{{ was | money }}</s><span class="pc" data-f="pc">{{ pc }}% off</span></span></label><div class="incl"><div class="cl"><span class="cn">Drum 1 <small>· color</small></span><span class="sws" role="radiogroup" aria-label="Drum 1 color">{%- for v in rs_opt.values -%}<label class="sw" title="{{ v | escape }}"><input class="vh" type="radio" name="c00" value="{{ v | escape }}"{% if forloop.index0 == 0 %} checked{% endif %} aria-label="{{ v | escape }}"><i style="background:{%- case v -%}{%- when 'Teal' -%}#1F6B67{%- when 'Black' -%}#2E3230{%- when 'Purple' -%}#9C86C4{%- when 'Aqua' -%}#93CFCB{%- when 'Golden' -%}#C9A13B{%- else -%}#888{%- endcase -%}"></i></label>{%- endfor -%}</span></div></div></div>
+</fieldset></div>
