@@ -1200,6 +1200,10 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
       return SHOW_PAYPAL && sessionStorage.getItem('ms-ppx') === '1';
     } catch (e) { return SHOW_PAYPAL && q === '1'; }
   })();
+  // Native PayPal popup on normal checkouts. Off until sales tax is in the PayPal amount: Whop adds tax after
+  // PayPal approves, so the charge fails ("The total changed after PayPal approved the payment").
+  // While off, the top PayPal button uses the redirect PayPal (as before). ?ppx=1 still tests the popup.
+  var NATIVE_PAYPAL = false;
   var FORM_METHODS = PPX ? { enabled: [], disabled: PAY_METHODS.disabled.concat(['paypal']), include_platform_defaults: true } : CHECKOUT_METHODS;
   function minorUnits(hundredths, cur) {
     var digits = 2; try { digits = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) {}
@@ -1307,7 +1311,7 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
         console.log('[ppx] Whop native PayPal test:', JSON.stringify(ppx));
         track('ppx_check', ppx, true);
       }
-      var paypalMode = SHOW_PAYPAL ? (pv.payPal ? 'sheet' : (redirectArt ? 'redirect' : null)) : null;
+      var paypalMode = SHOW_PAYPAL ? (pv.payPal && (PPX || NATIVE_PAYPAL) ? 'sheet' : (redirectArt ? 'redirect' : null)) : null;
       // If the native popup is used but fails, the next tap goes through the redirect PayPal instead.
       paypalFallback = paypalMode === 'sheet' && redirectArt ? startPayPalRedirect : null;
       var ok = { apple_pay: !!(av && av.applePay), google_pay: !!(av && av.googlePay) };
