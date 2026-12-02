@@ -1190,6 +1190,17 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
   var CHECKOUT_METHODS = SHOW_PAYPAL
     ? { enabled: ['paypal'], disabled: PAY_METHODS.disabled, include_platform_defaults: true }
     : PAY_METHODS;
+  // PayPal test, only on checkouts opened with ?ppx=1 (kept for this tab; ?ppx=0 turns it off).
+  // Hides PayPal in the card form and skips the redirect fallback, so the PayPal button shows only
+  // when Whop offers its native popup (paypal_express). Normal checkouts are unchanged.
+  var PPX = (function () {
+    var q = params.get('ppx');
+    try {
+      if (q === '1') sessionStorage.setItem('ms-ppx', '1'); else if (q === '0') sessionStorage.removeItem('ms-ppx');
+      return SHOW_PAYPAL && sessionStorage.getItem('ms-ppx') === '1';
+    } catch (e) { return SHOW_PAYPAL && q === '1'; }
+  })();
+  var FORM_METHODS = PPX ? { enabled: [], disabled: PAY_METHODS.disabled.concat(['paypal']), include_platform_defaults: true } : CHECKOUT_METHODS;
   function minorUnits(hundredths, cur) {
     var digits = 2; try { digits = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) {}
     return Math.round(hundredths / 100 * Math.pow(10, digits));
@@ -1214,7 +1225,7 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
       whop = window.WhopElements();
       payments = whop.payments.create({
         accountId: S.accountId, currency: S.currency.toLowerCase(), amount: minorUnits(S.amount, S.currency),
-        paymentMethodConfiguration: CHECKOUT_METHODS,
+        paymentMethodConfiguration: FORM_METHODS,
         returnUrl: location.origin + withClick('/?return=1'),
         appearance: { theme: { appearance: 'light', accentColor: 'blue', grayColor: 'slate' }, variables: { '--radius': '8px' } },
         onLoadingChange: function (loading) { $('#pay-skel').hidden = !loading; if (!loading) track('payment_form_ready', {}, true); }
@@ -1224,7 +1235,7 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
         onChange: function (e) { payComplete = !!(e && e.complete); if (payComplete) { $('#e-payment').textContent = ''; adsPay(); track('payment_details_complete', { method: e.paymentMethod && (e.paymentMethod.displayName || e.paymentMethod.type) || null }, true); } },
         onReady: function () { $('#pay-skel').hidden = true; },
         onError: function (e) { console.error('payment element', e); track('payment_form_error', { msg: String(e && (e.message || e.code || e)).slice(0, 150) }); }
-      }, SHOW_PAYPAL ? { order: ['paypal'], wallets: { payPal: 'auto' } } : { wallets: { applePay: 'auto', googlePay: 'auto' } }));
+      }, SHOW_PAYPAL && !PPX ? { order: ['paypal'], wallets: { payPal: 'auto' } } : { wallets: { applePay: 'auto', googlePay: 'auto' } }));
       payEl.mount('#wh-payment');
       payments.create('branding').mount('#wh-branding');
     } catch (e) {
@@ -1286,10 +1297,16 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
     Promise.all([
       walletsReq ? walletsReq.canMakePayment().catch(quiet) : null,
       SHOW_PAYPAL && paypalReq ? paypalReq.canMakePayment({ types: ['paypal_express'] }).catch(quiet) : null,
-      SHOW_PAYPAL ? paypalButtonArt() : null
+      SHOW_PAYPAL && !PPX ? paypalButtonArt() : null
     ]).then(function (pair) {
       if (gen !== expressGen) return;
       var av = pair[0] || {}, pv = pair[1] || {}, redirectArt = pair[2];
+      if (PPX) {
+        var ppScripts = [].slice.call(document.scripts).map(function (x) { return x.src; }).filter(function (u) { return /paypal|braintree/i.test(u); });
+        var ppx = { payPal: !!pv.payPal, answered: !!pair[1], scripts: ppScripts, windowPaypal: typeof window.paypal, host: location.host };
+        console.log('[ppx] Whop native PayPal test:', JSON.stringify(ppx));
+        track('ppx_check', ppx, true);
+      }
       var paypalMode = SHOW_PAYPAL ? (pv.payPal ? 'sheet' : (redirectArt ? 'redirect' : null)) : null;
       // If the native popup is used but fails, the next tap goes through the redirect PayPal instead.
       paypalFallback = paypalMode === 'sheet' && redirectArt ? startPayPalRedirect : null;
