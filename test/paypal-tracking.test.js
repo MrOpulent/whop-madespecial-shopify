@@ -158,3 +158,15 @@ describe("paypal tracking", () => {
     assert.deepEqual(tagged, [{ id: paypal.id, tags: ["whop-paypal-tracking"] }]);
   });
 });
+
+describe("payment method label", () => {
+  test("redirect and native PayPal are both named PayPal; cards keep Whop's label", async () => {
+    const { paymentMethodName } = await import("../api/whop-webhook.js");
+    assert.equal(paymentMethodName({ payment_method_type: "paypal" }), "PayPal");
+    assert.equal(paymentMethodName({ payment_method_type: "paypal_express", payment_instrument: { display_name: "buyer@example.com" } }), "PayPal");
+    assert.equal(paymentMethodName({ payment_instrument: { payment_method_type: "paypal_express" } }), "PayPal");
+    assert.equal(paymentMethodName({ payment_method_type: "card", payment_instrument: { display_name: "Visa •••• 4242" } }), "Visa •••• 4242");
+    assert.equal(paymentMethodName({ payment_method_type: "apple_pay" }), "Apple Pay");
+    assert.equal(paypalTrackingJob(order(paymentMethodName({ payment_method_type: "paypal_express" })), { tracking_number: "1Z999" }).paymentId, "pay_UEhHhXnbPu2lJW");
+  });
+});

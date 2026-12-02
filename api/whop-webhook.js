@@ -16,11 +16,12 @@ import { buildCompleted, sendOutcraft } from "../lib/outcraft.js";
 
 const amt = (c) => (c / 100).toFixed(2);
 
-// Buyer-facing method for the Shopify order. PayPal is named PayPal; a card uses Whop's own label.
-function paymentMethodName(p) {
+// Buyer-facing method for the Shopify order. PayPal (redirect "paypal" or native "paypal_express") is named
+// PayPal, so its tracking numbers are sent to Whop; a card uses Whop's own label.
+export function paymentMethodName(p) {
   const type = String(p?.payment_method_type || p?.payment_instrument?.payment_method_type || "").trim().toLowerCase();
   const shown = String(p?.payment_instrument?.display_name || "").trim();
-  if (type === "paypal" || /\bpaypal\b/i.test(shown)) return "PayPal";
+  if (/^paypal/.test(type) || /\bpaypal\b/i.test(shown)) return "PayPal";
   if (shown) return shown.slice(0, 80);
   if (!type) return "";
   return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
