@@ -85,6 +85,7 @@ describe("AppLovin server purchase", { concurrency: false }, () => {
     assert.ok(buildAxonPurchase(order(), { ...on, AXON_CAPI: "test", AXON_PURCHASE_TEST_PAYMENTS: "pay_x, pay_abc123" }).url);
     assert.ok(buildAxonPurchase(order({ attrs: { landing_site: "https://madespecial.store/?axon_test=1" } }), { ...on, AXON_CAPI: "test" }).url);
     assert.equal(buildAxonPurchase(order(), { AXON_CAPI: "on" }).skipped, "no_key");
+    assert.equal(buildAxonPurchase(order(), { AXON_CAPI: "on", APPLOVIN_CAPI_KEY: "old-name-key" }).headers.Authorization, "old-name-key");
     assert.equal(buildAxonPurchase(order({ payId: "" }), on).skipped, "no_payment_id");
     assert.equal(buildAxonPurchase(order({ totalCents: 0 }), on).skipped, "bad_money");
     assert.equal(buildAxonPurchase(order({ email: "", phone: "", attrs: {} }), on).skipped, "no_identifier");
