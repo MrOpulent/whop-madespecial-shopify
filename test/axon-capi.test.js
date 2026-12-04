@@ -87,8 +87,49 @@ describe("AppLovin server purchase", { concurrency: false }, () => {
     assert.equal(buildAxonPurchase(order(), { AXON_CAPI: "on" }).skipped, "no_key");
     assert.equal(buildAxonPurchase(order(), { AXON_CAPI: "on", APPLOVIN_CAPI_KEY: "old-name-key" }).headers.Authorization, "old-name-key");
     assert.equal(buildAxonPurchase(order({ payId: "" }), on).skipped, "no_payment_id");
-    assert.equal(buildAxonPurchase(order({ totalCents: 0 }), on).skipped, "bad_money");
+    assert.equal(buildAxonPurchase(order({ currency: "" }), on).skipped, "bad_money");
+    assert.equal(buildAxonPurchase(order({ totalCents: 0 }), on).skipped, "below_min");
     assert.equal(buildAxonPurchase(order({ email: "", phone: "", attrs: {} }), on).skipped, "no_identifier");
+  });
+
+  test("on: orders under $5 net are not sent ($1 tests, reconcile re-creating deleted test payments)", () => {
+    assert.equal(buildAxonPurchase(order({ totalCents: 100 }), on).skipped, "below_min");
+    assert.equal(buildAxonPurchase(order({ totalCents: 499 }), on).skipped, "below_min");
+    assert.ok(buildAxonPurchase(order({ totalCents: 500 }), on).url);
+    assert.ok(buildAxonPurchase(order({ totalCents: 4999 }), on).url);
+    // USD shop amount wins over the order currency: £3.50 = $4.40 is skipped, £4.50 = $5.66 is sent
+    assert.equal(buildAxonPurchase(order({ currency: "GBP", totalCents: 350, shopCurrency: "USD", shopTotalCents: 440 }), on).skipped, "below_min");
+    assert.ok(buildAxonPurchase(order({ currency: "GBP", totalCents: 450, shopCurrency: "USD", shopTotalCents: 566 }), on).url);
+    // no USD amount: the order's own currency
+    assert.equal(buildAxonPurchase(order({ currency: "EUR", totalCents: 100, shopCurrency: "EUR", shopTotalCents: 100 }), on).skipped, "below_min");
+    // AXON_MIN_VALUE overrides; 0 sends everything; junk falls back to 5
+    assert.ok(buildAxonPurchase(order({ totalCents: 100 }), { ...on, AXON_MIN_VALUE: "0" }).url);
+    assert.equal(buildAxonPurchase(order({ totalCents: 900 }), { ...on, AXON_MIN_VALUE: "10" }).skipped, "below_min");
+    assert.equal(buildAxonPurchase(order({ totalCents: 100 }), { ...on, AXON_MIN_VALUE: "abc" }).skipped, "below_min");
+  });
+
+  test("on: test-marked orders are not sent; test mode still sends only them", () => {
+    const marked = order({ attrs: { ...order().attrs, landing_site: "https://madespecial.store/?axon_test=1" } });
+    assert.equal(buildAxonPurchase(marked, on).skipped, "test_order");
+    assert.equal(buildAxonPurchase(order(), { ...on, AXON_PURCHASE_TEST_PAYMENTS: "pay_abc123" }).skipped, "test_order");
+    assert.ok(buildAxonPurchase(marked, { ...on, AXON_CAPI: "test" }).url);
+    assert.ok(buildAxonPurchase(order({ totalCents: 100 }), { ...on, AXON_CAPI: "test", AXON_PURCHASE_TEST_PAYMENTS: "pay_abc123" }).url);
+  });
+
+  test("one id per order: dedupe_id is whop-<payment id>, the thank-you purchase's id", () => {
+    const ev = buildAxonPurchase(order(), on).body.events[0];
+    assert.equal(ev.dedupe_id, "whop-pay_abc123");
+    assert.equal(ev.data.transaction_id, "#7600");
+  });
+
+  test("a skipped order is logged with its reason and makes no request", async () => {
+    let calls = 0;
+    globalThis.fetch = async () => { calls++; return new Response("{}", { status: 200 }); };
+    spyLog();
+    const r = await reportAxonPurchase(order({ totalCents: 100 }), on);
+    assert.equal(r.skipped, "below_min");
+    assert.equal(calls, 0);
+    assert.deepEqual(logs, ["axon_capi event_id=whop-pay_abc123 status=- error=below_min"]);
   });
 
   test("private IPs are not sent", () => {
