@@ -190,6 +190,8 @@ export async function fulfil(d) {
     }
 
     // AppLovin server Purchase for every paid order (lib/axon-capi.js). Off unless AXON_CAPI is test or on.
+    // With AXON_CAPI=on, orders under AXON_MIN_VALUE (default $5) and test-marked orders are skipped. This also covers
+    // /api/reconcile, which calls fulfil(): it still creates the order, it just does not report it to AppLovin.
     // Same rules as above: after the order exists, never throws, gives up after ~2.5s.
     if (!r.orderCreate.userErrors.length && r.orderCreate.order?.id) {
       try {
@@ -202,6 +204,8 @@ export async function fulfil(d) {
           country: sa.country,
           currency: o.c,
           totalCents: o.t,
+          shopCurrency: sc,
+          shopTotalCents: o.st ?? (o.c === sc ? o.t : undefined),
           lines: o.l,
           names: o.nm,
           discountCodes: String(o.dc || "").split(","),
