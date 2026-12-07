@@ -50,7 +50,7 @@ describe("AppLovin server purchase", { concurrency: false }, () => {
     assert.equal(axonPhoneHash("", "US"), "");
   });
 
-  test("builds the documented request for every order, not only AppLovin clicks", () => {
+  test("builds the documented request for an AppLovin click", () => {
     const b = buildAxonPurchase(order(), on);
     assert.equal(b.url, "https://b.applovin.com/v1/event?pixel_id=event-key-1");
     assert.equal(b.headers.Authorization, "capi-secret-key");
@@ -67,14 +67,14 @@ describe("AppLovin server purchase", { concurrency: false }, () => {
       items: [{ item_id: "111", item_variant_id: "111", quantity: 2, price: 80, item_name: "Pro Drum" }],
       discount_applications: [{ code: "BF40", title: "BF40" }],
     });
-    // An order with no AppLovin click at all is still sent: AppLovin does its own attribution.
-    const plain = buildAxonPurchase(order({ attrs: { utm_source: "facebook" } }), on);
+    // AXON_REQUIRE_CLICK=off (the undo) sends an order with no AppLovin click too.
+    const plain = buildAxonPurchase(order({ attrs: { utm_source: "facebook" } }), { ...on, AXON_REQUIRE_CLICK: "off" });
     assert.ok(plain.url);
     assert.equal(plain.body.events[0].user_data.aleid, undefined);
   });
 
   test("cookie names from the store (_axeid, _axart) are used", () => {
-    const b = buildAxonPurchase(order({ attrs: { _axeid: "le-cookie", _axart: "art-1" } }), on);
+    const b = buildAxonPurchase(order({ attrs: { _axeid: "le-cookie", _axart: "art-1", utm_source: "applovin" } }), on);
     assert.equal(b.body.events[0].user_data.aleid, "le-cookie");
     assert.equal(b.body.events[0].user_data.alart, "art-1");
   });
@@ -89,7 +89,7 @@ describe("AppLovin server purchase", { concurrency: false }, () => {
     assert.equal(buildAxonPurchase(order({ payId: "" }), on).skipped, "no_payment_id");
     assert.equal(buildAxonPurchase(order({ currency: "" }), on).skipped, "bad_money");
     assert.equal(buildAxonPurchase(order({ totalCents: 0 }), on).skipped, "below_min");
-    assert.equal(buildAxonPurchase(order({ email: "", phone: "", attrs: {} }), on).skipped, "no_identifier");
+    assert.equal(buildAxonPurchase(order({ email: "", phone: "", attrs: { utm_source: "applovin" } }), on).skipped, "no_identifier");
   });
 
   test("on: orders under $5 net are not sent ($1 tests, reconcile re-creating deleted test payments)", () => {
@@ -132,8 +132,28 @@ describe("AppLovin server purchase", { concurrency: false }, () => {
     assert.deepEqual(logs, ["axon_capi event_id=whop-pay_abc123 status=- error=below_min"]);
   });
 
+  test("on: only orders from an AppLovin ad click are sent", () => {
+    const sent = (attrs, env = on) => buildAxonPurchase(order({ attrs }), env);
+    // a click: aleid / alart / axwrt from the ad URL, or an AppLovin source
+    assert.ok(sent({ aleid: "le-1" }).url);
+    assert.ok(sent({ axwrt: "wrt-1" }).url);
+    assert.ok(sent({ landing_site: "https://madespecial.store/products/x?aleid=le-1" }).url);
+    assert.ok(sent({ utm_source: "applovin" }).url);
+    assert.ok(sent({ tw_source: "axon" }).url);
+    assert.ok(sent({ landing_site: "/products/x?utm_source=AppLovin&utm_medium=cpc" }).url);
+    // not a click: Google (#7705), Meta, the Axon cookie alone (#7710), nothing at all
+    assert.equal(sent({ ref_id: "Cj0KCQiA-gclid", gclid: "Cj0KCQiA-gclid", _axeid: "cookie" }).skipped, "no_click");
+    assert.equal(sent({ fbclid: "fb-1", utm_source: "facebook" }).skipped, "no_click");
+    assert.equal(sent({ _axeid: "cookie", _axwrt: "cookie", _axart: "cookie" }).skipped, "no_click");
+    assert.equal(sent({}).skipped, "no_click");
+    assert.equal(sent({ aleid: "undefined" }).skipped, "no_click");
+    // the undo, and test mode is unchanged
+    assert.ok(sent({ _axeid: "cookie" }, { ...on, AXON_REQUIRE_CLICK: "off" }).url);
+    assert.ok(buildAxonPurchase(order({ attrs: { _axeid: "c" } }), { ...on, AXON_CAPI: "test", AXON_PURCHASE_TEST_PAYMENTS: "pay_abc123" }).url);
+  });
+
   test("private IPs are not sent", () => {
-    const b = buildAxonPurchase(order({ ip: "10.1.2.3", attrs: {} }), on);
+    const b = buildAxonPurchase(order({ ip: "10.1.2.3", attrs: { utm_source: "applovin" } }), on);
     assert.equal(b.body.events[0].user_data.client_ip_address, undefined);
   });
 
