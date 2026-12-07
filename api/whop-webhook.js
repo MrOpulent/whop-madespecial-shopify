@@ -11,7 +11,7 @@ import { journey } from "../lib/http.js";
 import { whopRefundToShopify } from "./shopify-webhook.js";
 import { clickIdFrom, postRedtrack } from "../lib/ads.js";
 import { reportServerAds } from "../lib/server-ads.js";
-import { reportAxonPurchase } from "../lib/axon-capi.js";
+import { axonOrderTag, reportAxonPurchase } from "../lib/axon-capi.js";
 import { buildCompleted, sendOutcraft } from "../lib/outcraft.js";
 
 const amt = (c) => (c / 100).toFixed(2);
@@ -193,9 +193,12 @@ export async function fulfil(d) {
     // With AXON_CAPI=on, orders under AXON_MIN_VALUE (default $5) and test-marked orders are skipped. This also covers
     // /api/reconcile, which calls fulfil(): it still creates the order, it just does not report it to AppLovin.
     // Same rules as above: after the order exists, never throws, gives up after ~2.5s.
+    // The result is also written onto the order as a tag (axon-sent / axon-skip-* / axon-error-*). A failed tag
+    // changes nothing else; Shopify's orders/updated webhook is not handled by api/shopify-webhook.js.
     if (!r.orderCreate.userErrors.length && r.orderCreate.order?.id) {
+      let axon = null;
       try {
-        await reportAxonPurchase({
+        axon = await reportAxonPurchase({
           payId: d.id,
           orderName: r.orderCreate.order.name,
           attrs,
@@ -214,6 +217,13 @@ export async function fulfil(d) {
         });
       } catch {
         console.log("axon_capi event_id=- status=- error=guard");
+      }
+      const axonTag = axonOrderTag(axon);
+      if (axonTag) {
+        try {
+          const t = await adminGql(TAGS_ADD, { id: r.orderCreate.order.id, tags: [axonTag] });
+          if (t?.tagsAdd?.userErrors?.length) console.error("axon_tag", JSON.stringify(t.tagsAdd.userErrors));
+        } catch (e) { console.error("axon_tag", String(e?.message || e).slice(0, 200)); }
       }
     }
 
