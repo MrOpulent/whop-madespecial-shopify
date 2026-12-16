@@ -2336,7 +2336,7 @@ input[type='checkbox'] {
 
 /* section-header */
 .section-header.shopify-section-group-header-group {
-  z-index: 50;
+  z-index: 50 !important;
 }
 
 .shopify-section-header-sticky {
