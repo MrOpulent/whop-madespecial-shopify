@@ -1200,9 +1200,8 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
       return SHOW_PAYPAL && sessionStorage.getItem('ms-ppx') === '1';
     } catch (e) { return SHOW_PAYPAL && q === '1'; }
   })();
-  // Native PayPal popup on normal checkouts. Off until sales tax is in the PayPal amount: Whop adds tax after
-  // PayPal approves, so the charge fails ("The total changed after PayPal approved the payment").
-  // While off, the top PayPal button uses the redirect PayPal (as before). ?ppx=1 still tests the popup.
+  // Native PayPal popup on normal checkouts. The popup now shows the total with sales tax (api/quote.js), but keep this
+  // off until one real ?ppx=1 order has been paid. While off, the top PayPal button uses the redirect PayPal (as before).
   var NATIVE_PAYPAL = false;
   var FORM_METHODS = PPX ? { enabled: [], disabled: PAY_METHODS.disabled.concat(['paypal']), include_platform_defaults: true } : CHECKOUT_METHODS;
   function minorUnits(hundredths, cur) {
@@ -1274,6 +1273,62 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
     if (c && ISO.indexOf(c) === -1) return ev.updateWith({ errors: [{ code: 'shipping_address_unserviceable', message: 'Sorry, we can\u2019t ship to this country.' }] });
     ev.updateWith({ amount: minorUnits(S.amount, S.currency), shippingOptions: [{ id: 'tracked', label: S.shippingTitle, detail: eta() || 'Free', amount: 0 }] });
   }
+  // PayPal charges exactly what the buyer approves, so the sales tax for the address picked in PayPal goes into the amount
+  // before they approve. The same quote is then used for the charge.
+  var ppQuotes = {}, ppShown = null, ppQuoteFailed = false, expressQuote = null;
+  function provCode(c, st) {
+    st = String(st || '').trim(); var pv = PROV[c]; if (!pv) return st;
+    var code = '', low = st.toLowerCase();
+    pv[1].split('|').forEach(function (x) { var i = x.indexOf(' '), k = x.slice(0, i), n = x.slice(i + 1); if (k.toLowerCase() === low || n.toLowerCase() === low) code = k; });
+    return code;
+  }
+  function taxPlace(a) {
+    var c = String(a && a.country || '').toUpperCase(), zip = String(a && a.postal_code || '').toUpperCase().replace(/\s+/g, '');
+    return { country: c, state: provCode(c, a && a.state), postal_code: c === 'US' ? zip.slice(0, 5) : String(a && a.postal_code || '').trim(), city: String(a && a.city || '').trim(),
+      key: [token, c, provCode(c, a && a.state).toUpperCase(), c === 'US' ? zip.slice(0, 5) : zip].join('|') };
+  }
+  var quoteFresh = function (q) { return !!q && (!q.expiresAt || q.expiresAt - Date.now() > 20000); };
+  function paypalQuote(addr) { // one quote per cart + address; PayPal can ask twice for the same address
+    var p = taxPlace(addr), hit = ppQuotes[p.key];
+    if (hit && (!hit.q || quoteFresh(hit.q))) return hit.promise;
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8500);
+    var e = ppQuotes[p.key] = { q: null };
+    e.promise = fetch(API + '/api/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify({ s: token, account: S.accountId, address: { country: p.country, state: p.state, postal_code: p.postal_code, city: p.city } }) })
+      .then(function (r) { return r.json(); })
+      .then(function (q) {
+        clearTimeout(timer); if (!q || !q.id) throw new Error((q && q.error) || 'quote_unavailable');
+        q.key = p.key; e.q = q; return q;
+      })
+      .catch(function (err) { clearTimeout(timer); if (ppQuotes[p.key] === e) delete ppQuotes[p.key]; throw err; });
+    return e.promise;
+  }
+  function onPayPalAddress(ev) {
+    var c = String(ev.address && ev.address.country || '').toUpperCase();
+    if (ISO.indexOf(c) === -1) return ev.updateWith({ errors: [{ code: 'shipping_address_unserviceable', message: 'Sorry, we can\u2019t ship to this country.' }] });
+    return paypalQuote(ev.address).then(function (q) {
+      ppShown = q; ppQuoteFailed = false;
+      ev.updateWith({ amount: q.total, lineItems: expressLines().concat(q.tax > 0 && !q.taxIncluded ? [{ label: 'Sales tax', amount: q.tax }] : []) });
+    }, function (err) {
+      ppQuoteFailed = true; track('paypal_quote_error', { msg: String(err && err.message).slice(0, 120) });
+      ev.updateWith({ errors: [{ code: 'other', message: 'We could not work out the total for this address. Please try again.' }] });
+    });
+  }
+  // The quote to charge after PayPal approves: for the final address, and only at the total PayPal showed the buyer
+  function approvedQuote(addr) {
+    var shown = ppShown, key = taxPlace(addr).key;
+    if (shown && shown.key === key && quoteFresh(shown)) return Promise.resolve(shown);
+    var approved = shown ? shown.total : minorUnits(S.amount, S.currency);
+    return paypalQuote(addr).then(function (q) { if (q.total !== approved) throw new Error('approved_total_differs'); return q; });
+  }
+  // Nothing was charged. Ask for a new PayPal tap (the redirect PayPal, when it is available).
+  function paypalAgain(why) {
+    expressTok = expressQuote = null; ppQuotes = {}; ppShown = null;
+    if (paypalFallback) paypalFailed = true;
+    track('paypal_retry', { why: why, fallback: !!paypalFallback });
+    $('#e-express').textContent = 'The PayPal total needs to be confirmed again. You have not been charged. Please tap PayPal again.';
+    $('#express').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   // Fallback PayPal: the redirect-type method in the payment form (used when paypal_express isn't offered or fails).
   function paypalButtonArt() {
     var cur = String(S.currency || 'usd').toLowerCase();
@@ -1294,8 +1349,10 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
       try { paypalReq = whop.payments.paymentRequest.create(expressOpts(false)); } catch (e) { console.error('express paypal', e); }
     }
     if (!walletsReq && !paypalReq) { box.hidden = true; return; }
-    [walletsReq, paypalReq].forEach(function (req) {
-      if (req && typeof req.onShippingAddressChange === 'function') req.onShippingAddressChange(onExpressShip);
+    if (walletsReq && typeof walletsReq.onShippingAddressChange === 'function') walletsReq.onShippingAddressChange(onExpressShip);
+    // PayPal bills and taxes the address picked in its popup, and can report it on either event: both answer with the taxed total.
+    ['onShippingAddressChange', 'onBillingAddressChange'].forEach(function (on) {
+      if (paypalReq && typeof paypalReq[on] === 'function') paypalReq[on](onPayPalAddress);
     });
     var quiet = function (e) { console.error('express', e); return null; };
     Promise.all([
@@ -1364,6 +1421,7 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
     if (busy) return;
     if (type === 'paypal_express' && paypalFailed && paypalFallback) { track('paypal_fallback', {}); return paypalFallback(); }
     fitPageUrl(); $('#e-express').textContent = '';
+    expressTok = expressQuote = null; ppShown = null; ppQuoteFailed = false;
     var email = $('#email').value.trim();
     var p;
     try { p = req.show(type, /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { email: email } : undefined); } // must run inside the tap
@@ -1373,10 +1431,20 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
       $('#e-express').textContent = 'This payment method is not available right now. Please pay by card below.'; return;
     }
     track('express_opened', { type: type });
-    p.then(function (res) { fillFromWallet(res); track('express_authorized', { type: type, country: res.shipping && res.shipping.address && res.shipping.address.country }); expressTok = res.ctok; onSubmit({ preventDefault: function () {} }); })
+    p.then(function (res) {
+      if (type !== 'paypal_express') return res;
+      setBusy(true);
+      return approvedQuote((res.shipping && res.shipping.address) || (res.billing && res.billing.address) || {}).then(
+        function (q) { setBusy(false); expressQuote = q; return res; },
+        function (e) { setBusy(false); fillFromWallet(res); paypalAgain(String(e && e.message).slice(0, 60)); return null; });
+    }).then(function (res) { if (!res) return; fillFromWallet(res); track('express_authorized', { type: type, country: res.shipping && res.shipping.address && res.shipping.address.country }); expressTok = res.ctok; onSubmit({ preventDefault: function () {} }); })
      .catch(function (e) {
        var code = e && (e.code || e.name) || '';
-       if (/cancel|abort|dismiss/i.test(code + ' ' + (e && e.message))) { track('express_cancelled', { type: type }); return; }
+       if (/cancel|abort|dismiss/i.test(code + ' ' + (e && e.message))) {
+         track('express_cancelled', { type: type });
+         if (type === 'paypal_express' && ppQuoteFailed) paypalAgain('quote_failed');
+         return;
+       }
        track('express_error', { type: type, msg: String(e && (e.message || code)).slice(0, 120) });
        if (type === 'paypal_express' && paypalFallback) { paypalFailed = true; $('#e-express').textContent = 'Please tap PayPal again to continue on PayPal\u2019s site.'; return; }
        $('#e-express').textContent = 'That didn\u2019t work. Please try again or pay by card below.';
@@ -1393,9 +1461,7 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
     F('s', 'address1').value = a.line1 || ''; F('s', 'address2').value = a.line2 || ''; F('s', 'city').value = a.city || '';
     var st = String(a.state || '').trim(), pv = PROV[c];
     if (pv) {
-      var code = '', low = st.toLowerCase();
-      pv[1].split('|').forEach(function (x) { var i = x.indexOf(' '), k = x.slice(0, i), n = x.slice(i + 1); if (k.toLowerCase() === low || n.toLowerCase() === low) code = k; });
-      F('s', 'province').value = code;
+      F('s', 'province').value = provCode(c, st);
     } else F('s', 'province_text').value = st;
     F('s', 'zip').value = a.postal_code || '';
     var ph = a.phone || payer.phone || '';
@@ -1432,6 +1498,10 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
     if (bad.length) { track('form_invalid_fields', { fields: bad.slice(0, 8), express: !!expressTok }); if (expressTok) alertMsg('Please check the highlighted details, then tap Complete checkout to finish paying.'); firstBad(); return; }
     if (!payments) { $('#e-payment').textContent = 'The payment form could not load. Please refresh the page.'; return; }
     if (!payComplete && !expressTok) { track('pay_clicked_card_incomplete'); $('#e-payment').textContent = 'Please complete your payment details.'; $('#wh-payment').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (expressTok && expressQuote) { // PayPal approved this exact cart and address; an edit since then needs a new approval
+      var sa = readAddr('s');
+      if (taxPlace({ country: sa.country_code, state: sa.province, postal_code: sa.zip }).key !== expressQuote.key) return paypalAgain('details_changed');
+    }
     adsPay();
 
     var ship = readAddr('s'), billSame = $('#billing_same').checked, bill = billSame ? ship : readAddr('b');
@@ -1453,14 +1523,15 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
         $('#e-payment').textContent = (e && e.message) || 'Please check your payment details.'; return;
       }
       var r = await fetch(API + '/api/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ s: token, account: S.accountId, confirmationToken: tok.confirmationToken,
+        body: JSON.stringify({ s: token, account: S.accountId, confirmationToken: tok.confirmationToken, quote: expressTok && expressQuote ? expressQuote.id : undefined,
           contact: { email: email, phone: phone, phone_country: $('#phone_country').value, marketing: $('#marketing').checked },
           shipping: ship, billing_same: billSame, billing: billSame ? null : bill }) });
       var d = await r.json().catch(function () { return { error: 'server_error' }; });
-      if (d.error !== 'invalid_fields') expressTok = null; // a wallet token is single-use once sent for charging
+      if (d.error !== 'invalid_fields') expressTok = expressQuote = null; // a wallet token is single-use once sent for charging
       if (!r.ok || d.error) {
         setBusy(false);
         if (d.error === 'invalid_fields' && d.fields) { markServerFields(d.fields); alertMsg(MSG.invalid_fields); firstBad(); return; }
+        if (d.error === 'paypal_retry') return paypalAgain('refused');
         track(d.error === 'payment_failed' ? 'payment_declined' : 'pay_error', { error: d.error, msg: (d.message || '').slice(0, 150) });
         if (d.error === 'payment_failed') { $('#e-payment').textContent = d.message || 'Your payment was declined. Please try another card or payment method.'; $('#wh-payment').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         return alertMsg(MSG[d.error] || MSG.server_error);

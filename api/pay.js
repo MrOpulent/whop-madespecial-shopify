@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 import { readSession } from "../lib/session.js";
 import { validateAddress, validateContact } from "../lib/validate.js";
 import { createPayment, scopeProblem } from "../lib/whop.js";
+import { purchaseFor, taxAddress } from "../lib/purchase.js";
 import { baseUrl, journey } from "../lib/http.js";
 import { clickIdFrom, postRedtrack } from "../lib/ads.js";
 
@@ -35,23 +36,13 @@ export default async function handler(req, res) {
 
   try {
     await postRedtrack({ clickid: clickIdFrom(s.attrs), type: "AddPaymentInfo", eventId: s.j ? `${s.j}:AddPaymentInfo` : "" });
-    const product = process.env.WHOP_PRODUCT_ID && b.account !== process.env.WHOP_COMPANY_ID_OLD
-      ? { product_id: process.env.WHOP_PRODUCT_ID }
-      : { product: { external_identifier: "madespecial-branded-checkout", title: `${process.env.STORE_NAME || "MadeSpecial"} order`, visibility: "hidden" } };
-    // A Whop promo is applied by Whop on the pre-discount price. The session total is already the discounted amount.
-    const sendPromo = !!(s.wp && Number.isFinite(Number(s.wbase)) && process.env.WHOP_PRODUCT_ID && b.account !== process.env.WHOP_COMPANY_ID_OLD);
+    // Native PayPal: charge exactly the quoted, tax-inclusive total the buyer approved (api/quote.js)
+    const quote = /^pq_\w+$/.test(String(b.quote || "")) ? String(b.quote) : null;
     const r = await createPayment({
       confirmation_token: b.confirmationToken,
       email: contact.email,
-      ...(sendPromo && { promo_code: String(s.wp).slice(0, 60) }),
-      plan: {
-        ...product,
-        currency: s.cur.toLowerCase(),
-        plan_type: "one_time",
-        initial_price: (sendPromo ? Number(s.wbase) : s.tot) / 100,
-        title: s.title,
-        description: s.desc,
-      },
+      ...purchaseFor(s, b.account),
+      ...(quote && { quote_id: quote, shipping_address: taxAddress({ country: ship.country_code, state: ship.province, postal_code: ship.zip, city: ship.city }) }),
       metadata: {
         order: JSON.stringify(s.order),
         attrs: JSON.stringify(s.attrs || {}),
@@ -66,6 +57,13 @@ export default async function handler(req, res) {
       const msg = r.data?.error?.message || r.data?.message || "";
       const promoBad = r.data?.error?.code === "promo_invalid" || r.data?.code === "promo_invalid" || /promo_invalid/i.test(msg);
       const setup = scopeProblem(r.data);
+      // The quote expired, or PayPal's approved total no longer matches: refused before any money moves. Approve in PayPal again.
+      const code = String(r.data?.error?.code || r.data?.code || "");
+      if (quote && r.status < 500 && !setup && (/^quote_/.test(code) || /quote|total changed/i.test(msg))) {
+        journey(s.j, "paypal_quote_refused", { status: r.status, code, message: msg.slice(0, 200), quote }, true);
+        console.error("whop_quote_refused", r.status, JSON.stringify(r.data).slice(0, 800));
+        return res.status(200).json({ error: "paypal_retry" });
+      }
       journey(s.j, setup ? "pay_setup_problem" : r.status < 500 ? "pay_declined" : "pay_whop_error", { status: r.status, message: msg.slice(0, 200), total: s.tot, currency: s.cur }, true);
       console.error(setup ? `SETUP PROBLEM — ${setup}` : "whop_create_payment", r.status, JSON.stringify(r.data).slice(0, 800));
       // Store set-up / server problems (401/403/5xx): nothing was charged; show a calm generic message.
