@@ -9,6 +9,7 @@
 //    Payment method is PayPal, that number is sent to Whop (POST /shipments) on the Whop payment. Card orders
 //    are left alone. Whop already holds the PayPal charge, so this does not call PayPal.
 //  An order can hold several Whop payments (original + post-purchase upsell): the original is refunded first.
+//  Once the whole order is refunded, everything left on its Whop payments goes back, sales tax included.
 //  Tracking is attached to the original payment only (the one stored as whop_payment_id).
 //
 // Whop -> Shopify (whopRefundToShopify, called by api/whop-webhook.js on refund.created / refund.updated):
@@ -211,7 +212,11 @@ async function orderPayments(order) {
   for (const id of ids) {
     const p = await getPayment(id);
     const money = p.presentment_total || p.total;
-    out.push({ id, total: cents(money?.amount || 0), currency: String(money?.currency || p.currency || "").toLowerCase() });
+    const back = cents(p.presentment_refunded_amount?.amount ?? p.refunded_amount?.amount ?? p.refunded_amount ?? 0);
+    // Whop reads a partial refund in the payment's own currency (p.total), which can differ from the shopper's (p.presentment_total)
+    const own = p.total, rate = own && money && own.currency !== money.currency && Number(money.amount) > 0 ? Number(own.amount) / Number(money.amount) : 1;
+    out.push({ id, rate, total: cents(money?.amount || 0), currency: String(money?.currency || p.currency || "").toLowerCase(),
+      done: p.refundable === false && (back > 0 || !!p.refunded_at) }); // everything already went back
   }
   return out;
 }
@@ -226,7 +231,7 @@ async function refundRange(order, pays, from, amount, currency, keyPrefix, j) {
     start = end;
     if (!part) continue;
     if (p.currency && p.currency !== currency) throw Object.assign(new Error(`currency mismatch: Shopify ${currency} vs Whop ${p.currency} on ${p.id}`), { permanent: true });
-    const r = await refundPayment(p.id, part / 100, `${keyPrefix}-${p.id}-${part}`, { source: "shopify", shopify_order: order.name });
+    const r = await refundPayment(p.id, Math.round(part * p.rate) / 100, `${keyPrefix}-${p.id}-${part}`, { source: "shopify", shopify_order: order.name });
     if (!r.ok) {
       const setup = scopeProblem(r.data);
       journey(j, "refund_failed", { order: order.name, payment: p.id, amount: part, status: r.status, message: setup || JSON.stringify(r.data).slice(0, 200) }, true);
@@ -235,6 +240,23 @@ async function refundRange(order, pays, from, amount, currency, keyPrefix, j) {
     done.push({ payment: p.id, amount: part / 100 });
   }
   if (from + amount > start) journey(j, "refund_more_than_paid", { order: order.name, asked: (from + amount) / 100, paid_in_whop: start / 100 }, true);
+  return done;
+}
+
+// The whole order is refunded: return everything still left on each Whop payment. Whop adds sales tax on top of the Shopify
+// price and the Shopify order does not include it, so refunding only the Shopify amount would keep the buyer's tax.
+async function refundRest(order, pays, keyPrefix, j) {
+  const done = [];
+  let failed = null;
+  for (const p of pays) {
+    if (p.done) continue; // e.g. Shopify sent the webhook again
+    const r = await refundPayment(p.id, null, `${keyPrefix}-${p.id}-rest`, { source: "shopify", shopify_order: order.name });
+    if (r.ok) { done.push({ payment: p.id, amount: "rest" }); continue; }
+    const setup = scopeProblem(r.data);
+    journey(j, "refund_failed", { order: order.name, payment: p.id, amount: "rest", status: r.status, message: setup || JSON.stringify(r.data).slice(0, 200) }, true);
+    failed = failed || Object.assign(new Error(`Whop refund ${r.status}`), { permanent: r.status === 400 || r.status === 422 });
+  }
+  if (failed) throw failed;
   return done;
 }
 
@@ -339,7 +361,10 @@ export default async function handler(req, res) {
       // Where this refund starts: everything refunded on the order before it
       const from = all.slice(0, all.indexOf(refund)).reduce((t, r) => t + cents(r.totalRefundedSet?.presentmentMoney?.amount || 0), 0);
       const pays = await orderPayments(order);
-      const done = await refundRange(order, pays, from, amount, currency, `shopify-refund-${body.id}`, j);
+      // This refund completes the order: return the tax too. A partial refund returns exactly the amount entered in Shopify.
+      const full = from + amount >= cents(received.amount);
+      const done = full ? await refundRest(order, pays, `shopify-refund-${body.id}`, j)
+        : await refundRange(order, pays, from, amount, currency, `shopify-refund-${body.id}`, j);
       await adminGql(TAGS_ADD, { id: order.id, tags: ["whop-refunded"] }).catch(() => {});
       journey(j, "refund_sent_to_whop", { order: order.name, amount: amount / 100, currency, done });
       return res.status(200).json({ refunded: done });
@@ -351,7 +376,7 @@ export default async function handler(req, res) {
       const left = cents(received.amount) - cents(refunded.amount);
       if (left <= 0) return res.status(200).json({ skipped: "already_refunded" }); // cancelled with "Refund payment" ticked
       const pays = await orderPayments(order);
-      const done = await refundRange(order, pays, cents(refunded.amount), left, currency, `shopify-cancel-${order.id.split("/").pop()}`, j);
+      const done = await refundRest(order, pays, `shopify-cancel-${order.id.split("/").pop()}`, j);
       try { await recordRefund(order, left, "Refunded in Whop automatically because the order was cancelled"); }
       catch (e) { console.error("refund_record", e.message); }
       await adminGql(TAGS_ADD, { id: order.id, tags: ["whop-refunded", "whop-refunded-on-cancel"] }).catch(() => {});
