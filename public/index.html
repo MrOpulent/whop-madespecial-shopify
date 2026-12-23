@@ -1202,7 +1202,7 @@ window.TriplePixelData={TripleName:"0muhvz-sr.myshopify.com",ver:"2.18",plat:"SH
   })();
   // Native PayPal popup on normal checkouts. The popup now shows the total with sales tax (api/quote.js), but keep this
   // off until one real ?ppx=1 order has been paid. While off, the top PayPal button uses the redirect PayPal (as before).
-  var NATIVE_PAYPAL = false;
+  var NATIVE_PAYPAL = true;
   var FORM_METHODS = PPX ? { enabled: [], disabled: PAY_METHODS.disabled.concat(['paypal']), include_platform_defaults: true } : CHECKOUT_METHODS;
   function minorUnits(hundredths, cur) {
     var digits = 2; try { digits = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) {}
